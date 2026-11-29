@@ -21,7 +21,7 @@
 #
 
 """
-<plugin key="PP-MANAGER" name="PyPluginStore" author="adrighem" version="2.32.5" externallink="https://forum.domoticz.com/viewtopic.php?t=44626"> <!-- x-release-please-version -->
+<plugin key="PP-MANAGER" name="PyPluginStore" author="adrighem" version="2.32.6" externallink="https://forum.domoticz.com/viewtopic.php?t=44626"> <!-- x-release-please-version -->
     <description>
         <h2>PyPluginStore</h2><br/>
         This plugin manages other Domoticz Python plugins.<br/><br/>
@@ -58,7 +58,7 @@
     </params>
 </plugin>
 """
-PYPLUGINSTORE_VERSION = "2.32.5"  # x-release-please-version
+PYPLUGINSTORE_VERSION = "2.32.6"  # x-release-please-version
 
 
 
@@ -23771,12 +23771,6 @@ class BasePlugin:
         Domoticz.Debug("onStop called")
         Domoticz.Log("Plugin is stopping.")
         Domoticz.Debugging(0)
-
-    def onDeviceModified(self, DeviceName, idx):
-        # No-op: PyPluginStore does not track device changes.
-        # Defined so Domoticz does not call into a freed Python dict
-        # (segfault on restart, ISSUE:232).
-        pass
 
     def onHeartbeat(self):
         Domoticz.Debug("onHeartbeat called")

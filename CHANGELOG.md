@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.32.6](https://github.com/adrighem/PyPluginStore/compare/v2.32.5...v2.32.6) (2026-11-29)
+
+
+### Bug Fixes
+
+* define no-op onDeviceModified (domoticz/domoticz[#7216](https://github.com/adrighem/PyPluginStore/issues/7216)) ([ac16f4b](https://github.com/adrighem/PyPluginStore/commit/ac16f4b2973d39190ea459e9d2406b4545310a53))
+
 ## [2.32.5](https://github.com/adrighem/PyPluginStore/compare/v2.32.4...v2.32.5) (2026-11-25)
 
 
