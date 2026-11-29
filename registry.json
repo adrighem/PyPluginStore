@@ -4236,6 +4236,31 @@
       }
     },
     {
+      "package_id": "Solis-Modbus",
+      "domoticz_key": "SolisS6ReadOnly",
+      "description": "Read-only Domoticz plugin for Solis hybrid inverters using Modbus RTU over TCP and Modbus TCP.",
+      "repository": {
+        "url": "https://github.com/Sateetje/Solis-Modbus",
+        "branch": "main"
+      },
+      "platforms": [
+        "linux"
+      ],
+      "delivery": {
+        "preferred": "release",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      },
+      "requires_python": ">=3.8"
+    },
+    {
       "package_id": "Somfy",
       "domoticz_key": "tahomaIO",
       "description": "Tahoma/Conexoon plugin for Somfy devices",

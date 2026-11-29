@@ -191,7 +191,7 @@
     },
     {
       "package_id": "Domoticz-DSVT",
-      "updated_at": "2026-11-18T11:21:32Z"
+      "updated_at": "2026-11-26T05:01:27Z"
     },
     {
       "package_id": "domoticz-dts238",
@@ -383,7 +383,7 @@
     },
     {
       "package_id": "Domoticz-MySkodaAPI",
-      "updated_at": "2026-11-18T10:30:39Z"
+      "updated_at": "2026-11-28T11:41:54Z"
     },
     {
       "package_id": "Domoticz-N8N-Plugin",
@@ -691,7 +691,7 @@
     },
     {
       "package_id": "Domoticz-Zigbee",
-      "updated_at": "2026-11-24T20:11:32Z"
+      "updated_at": "2026-11-28T19:03:45Z"
     },
     {
       "package_id": "domoticz-zigbee2mqtt-plugin",
@@ -791,7 +791,7 @@
     },
     {
       "package_id": "easee-domoticz",
-      "updated_at": "2026-11-11T21:42:19Z"
+      "updated_at": "2026-11-26T21:30:03Z"
     },
     {
       "package_id": "Easun-ISolarSPS-Domoticz",
@@ -815,7 +815,7 @@
     },
     {
       "package_id": "F1_race",
-      "updated_at": "2026-11-01T18:40:35Z"
+      "updated_at": "2026-11-28T21:15:31Z"
     },
     {
       "package_id": "fmi",
@@ -835,7 +835,7 @@
     },
     {
       "package_id": "FullyKiosk",
-      "updated_at": "2026-09-12T07:26:40Z"
+      "updated_at": "2026-11-28T21:15:31Z"
     },
     {
       "package_id": "Gammu2DomoticzBridge",
@@ -843,7 +843,7 @@
     },
     {
       "package_id": "Garbage",
-      "updated_at": "2026-11-10T18:02:28Z"
+      "updated_at": "2026-11-29T07:33:54Z"
     },
     {
       "package_id": "goodwe_rs485_domoticz",
@@ -851,7 +851,7 @@
     },
     {
       "package_id": "GoodWeAPI",
-      "updated_at": "2026-11-23T21:01:39Z"
+      "updated_at": "2026-11-29T12:27:04Z"
     },
     {
       "package_id": "GoveeDiscovery",
@@ -875,7 +875,7 @@
     },
     {
       "package_id": "homeconnectex",
-      "updated_at": "2026-11-20T01:07:20Z"
+      "updated_at": "2026-11-27T01:07:01Z"
     },
     {
       "package_id": "Homewizard",
@@ -919,7 +919,7 @@
     },
     {
       "package_id": "HP_iLo",
-      "updated_at": "2026-09-29T17:49:42Z"
+      "updated_at": "2026-11-28T21:15:28Z"
     },
     {
       "package_id": "HyundaiKiaConnect",
@@ -983,7 +983,7 @@
     },
     {
       "package_id": "Lyrion",
-      "updated_at": "2026-09-12T07:27:26Z"
+      "updated_at": "2026-11-28T21:16:14Z"
     },
     {
       "package_id": "Marstek-Venus-plugin",
@@ -1051,7 +1051,7 @@
     },
     {
       "package_id": "RoborockQ7-Domoticz",
-      "updated_at": "2026-11-23T09:05:21Z"
+      "updated_at": "2026-11-29T08:40:04Z"
     },
     {
       "package_id": "Roomba",
@@ -1091,7 +1091,7 @@
     },
     {
       "package_id": "Solaredge_modbustcp",
-      "updated_at": "2026-09-05T06:18:40Z"
+      "updated_at": "2026-11-29T10:56:35Z"
     },
     {
       "package_id": "solarFlow2400AC",
@@ -1110,8 +1110,12 @@
       "updated_at": "2022-11-10T07:42:22Z"
     },
     {
+      "package_id": "Solis-Modbus",
+      "updated_at": "2026-11-28T14:53:58Z"
+    },
+    {
       "package_id": "Somfy",
-      "updated_at": "2026-11-01T16:31:16Z"
+      "updated_at": "2026-11-28T21:16:12Z"
     },
     {
       "package_id": "sonoff-domoticz-plugin",
@@ -1143,7 +1147,7 @@
     },
     {
       "package_id": "Toon_Thermostat",
-      "updated_at": "2026-11-07T18:05:55Z"
+      "updated_at": "2026-11-28T21:15:18Z"
     },
     {
       "package_id": "tuyaha",
@@ -1159,7 +1163,7 @@
     },
     {
       "package_id": "vevor-plugin",
-      "updated_at": "2026-11-03T09:11:07Z"
+      "updated_at": "2026-11-28T22:22:23Z"
     },
     {
       "package_id": "WAN-IP-CHECKER",
@@ -1167,7 +1171,7 @@
     },
     {
       "package_id": "WeatherInfo",
-      "updated_at": "2026-10-07T17:16:26Z"
+      "updated_at": "2026-11-28T21:15:34Z"
     },
     {
       "package_id": "weheat-domoticz-plugin",
