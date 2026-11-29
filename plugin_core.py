@@ -23710,6 +23710,12 @@ class BasePlugin:
         Domoticz.Log("Plugin is stopping.")
         Domoticz.Debugging(0)
 
+    def onDeviceModified(self, DeviceName, idx):
+        # No-op: PyPluginStore does not track device changes.
+        # Defined so Domoticz does not call into a freed Python dict
+        # (segfault on restart, ISSUE:232).
+        pass
+
     def onHeartbeat(self):
         Domoticz.Debug("onHeartbeat called")
 
