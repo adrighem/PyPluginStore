@@ -74,30 +74,7 @@
         }
       }
     },
-    {
-      "package_id": "Balimo-domoticz-plugin",
-      "domoticz_key": "BalimoTuya",
-      "description": "Balimo domoticz plugin",
-      "repository": {
-        "url": "https://github.com/xavloco/Balimo-domoticz-plugin",
-        "branch": "main"
-      },
-      "platforms": [
-        "linux"
-      ],
-      "delivery": {
-        "preferred": "release_if_indexed",
-        "git_supported": true,
-        "release": {
-          "provider": "github",
-          "channel": "stable",
-          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
-          "artifact": "source_zip",
-          "source_path": ".",
-          "mutable_paths": []
-        }
-      }
-    },
+
     {
       "package_id": "BatteryLevel",
       "domoticz_key": "BatteryLevel",

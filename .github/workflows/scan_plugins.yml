@@ -65,6 +65,12 @@ jobs:
           RELEASE_INDEX_REPORT_PATH: "${{ runner.temp }}/release-index-report.json"
         run: python .github/scripts/validate_plugins.py
 
+      - name: Verify registry identities match source
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: python .github/scripts/verify_registry_identities.py
+
       - name: Summarize registry changes
         run: |
           python .github/scripts/summarize_registry_changes.py \
