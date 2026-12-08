@@ -1,7 +1,7 @@
 {
   "expires_at": "2026-12-11T06:54:26Z",
   "generated_at": "2026-11-25T06:54:26Z",
-  "registry_sha256": "0f356c1fd47f8a65d16ee965bc6777714056169e9403b2e008c1064d2ab7e474",
+  "registry_sha256": "e9043b05a0b65d8f9ce76220812c709f86498b703d47d4ff28325232a06282d3",
   "releases": [
     {
       "artifact": {
@@ -2357,7 +2357,7 @@
     }
   ],
   "schema_version": 2,
-  "sequence": 33,
+  "sequence": 34,
   "tombstones": [
     {
       "last_revision": 1,
