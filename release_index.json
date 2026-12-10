@@ -1,7 +1,7 @@
 {
-  "expires_at": "2026-12-11T06:54:26Z",
-  "generated_at": "2026-11-25T06:54:26Z",
-  "registry_sha256": "e9043b05a0b65d8f9ce76220812c709f86498b703d47d4ff28325232a06282d3",
+  "expires_at": "2026-12-26T13:37:57Z",
+  "generated_at": "2026-12-10T13:37:57Z",
+  "registry_sha256": "7dd82d0d4bd4b8404c1a480277d230ab2f89af31e11271fa63a28b2ec1ff7075",
   "releases": [
     {
       "artifact": {
@@ -94,6 +94,36 @@
       "supersedes": [],
       "tag": "v1.0.2",
       "version": "1.0.2"
+    },
+    {
+      "artifact": {
+        "kind": "source_zip",
+        "migration": {
+          "evidence": "commit_source_archive",
+          "mode": "automatic"
+        },
+        "provenance": "forge_source_archive",
+        "root_prefix": "blooesky-Domoticz-AirQualityEurope-7494d7e",
+        "sha256": "3ca8665b53fe66b7529e9fde5f7421b63d97d21f1db26f32bbe21637769fa8f6",
+        "size": 11925,
+        "source_path": ".",
+        "tree_sha256": "254cfe2e06b2ecaf7ecbea922f7ec9a1dec64d05e4c9ba3d5b0d147905f45c81",
+        "url": "https://api.github.com/repos/blooesky/domoticz-airqualityeurope/zipball/7494d7ed138bed9d5487fc1befbd841e31f4ff54"
+      },
+      "certified_identity": {
+        "domoticz_key": "AirQualityEurope",
+        "plugin_py_sha256": "4e34126c231431a556eeaeb83be16107d8a4d51d20f53da5f307262e51d87e5c"
+      },
+      "commit": "7494d7ed138bed9d5487fc1befbd841e31f4ff54",
+      "package_id": "Domoticz-AirQualityEurope",
+      "provider": "github",
+      "release_id": "github:blooesky/domoticz-airqualityeurope:v1.0.0",
+      "released_at": "2026-12-08T09:21:27Z",
+      "repository_identity": "github.com/blooesky/domoticz-airqualityeurope",
+      "revision": 1,
+      "supersedes": [],
+      "tag": "v1.0.0",
+      "version": "1.0.0"
     },
     {
       "artifact": {
@@ -440,34 +470,35 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "janreimen-Domoticz-MySkodaAPI-ed8f421",
-        "sha256": "263a9d021e96ce4bf8fe663990f59bda777aabdc4402d25f2eb65b60a69ec505",
-        "size": 90658,
+        "root_prefix": "janreimen-Domoticz-MySkodaAPI-9e6a65b",
+        "sha256": "674632fb56fcd60062fda1013d8d27088a9ba552d9c0176eb477455c8ee8563a",
+        "size": 95592,
         "source_path": ".",
-        "tree_sha256": "fc028386cf33e9750db7cb9530184ce153d5a22ed90b12c724ce8e5d3e4855ef",
-        "url": "https://api.github.com/repos/janreimen/domoticz-myskodaapi/zipball/ed8f42154b442d3ccc07455f2d28d651ac525b92"
+        "tree_sha256": "a2657327549ad9d57d6523d7d095818ea331a0d126682b6a71b2c5d92ed83f54",
+        "url": "https://api.github.com/repos/janreimen/domoticz-myskodaapi/zipball/9e6a65b63909600a6de5f950f2ea35fdde5c21c6"
       },
       "certified_identity": {
         "domoticz_key": "MySkodaAPI",
-        "plugin_py_sha256": "480da355d8464183bb2712b60cacdfbd5fa7e55f9aa87350311494a7f113a29d"
+        "plugin_py_sha256": "9491fa9a70e6f36e3347826806f2325addb7b4ef7010bf2a369d739c976fc73c"
       },
-      "commit": "ed8f42154b442d3ccc07455f2d28d651ac525b92",
+      "commit": "9e6a65b63909600a6de5f950f2ea35fdde5c21c6",
       "package_id": "Domoticz-MySkodaAPI",
       "provider": "github",
-      "release_id": "github:janreimen/domoticz-myskodaapi:v0.4.4.3",
-      "released_at": "2026-11-18T10:32:27Z",
+      "release_id": "github:janreimen/domoticz-myskodaapi:v0.4.4.5",
+      "released_at": "2026-12-06T16:13:20Z",
       "repository_identity": "github.com/janreimen/domoticz-myskodaapi",
-      "revision": 7,
+      "revision": 8,
       "supersedes": [
         "github:janreimen/domoticz-myskodaapi:v0.4.1",
         "github:janreimen/domoticz-myskodaapi:v0.4.2",
         "github:janreimen/domoticz-myskodaapi:v0.4.3.1",
         "github:janreimen/domoticz-myskodaapi:v0.4.3.2",
         "github:janreimen/domoticz-myskodaapi:v0.4.4.1",
-        "github:janreimen/domoticz-myskodaapi:v0.4.4.2"
+        "github:janreimen/domoticz-myskodaapi:v0.4.4.2",
+        "github:janreimen/domoticz-myskodaapi:v0.4.4.3"
       ],
-      "tag": "v0.4.4.3",
-      "version": "0.4.4.3"
+      "tag": "v0.4.4.5",
+      "version": "0.4.4.5"
     },
     {
       "artifact": {
@@ -1130,30 +1161,31 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_garbage-fb50deb",
-        "sha256": "16d31b64c3549a371b90be3c3c0438abc1e8972a612e8689d3a49efffd9292bb",
-        "size": 48277,
+        "root_prefix": "MadPatrick-domoticz_garbage-20ad29e",
+        "sha256": "021b16f4b9ac8f7a43b3bccaac4a04c2decf96d2e4c2ddb2307d5de89446dee5",
+        "size": 49592,
         "source_path": ".",
-        "tree_sha256": "47c4c2e3a205574bc0b551ebaa0d661f0a566d552c27cb5f6810e3c7f9191157",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_garbage/zipball/fb50deb5b95b41b59adca50936f426af2349470e"
+        "tree_sha256": "6afee80a424a3334ad7f153c7e41b2b4c1eb8861135b700a5aa3388b22ee2638",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_garbage/zipball/20ad29e18792dd51cbeeaf7eb5329f31961d9f08"
       },
       "certified_identity": {
         "domoticz_key": "GarbageCalendar",
-        "plugin_py_sha256": "5fcf6fe7a957d9dbace9d26e37f41d43712aeca389e66c5407210620fd62e650"
+        "plugin_py_sha256": "d51f271ba65a80545c39f4b0333c78254b5829b38c5aee0d789c60889b389313"
       },
-      "commit": "fb50deb5b95b41b59adca50936f426af2349470e",
+      "commit": "20ad29e18792dd51cbeeaf7eb5329f31961d9f08",
       "package_id": "Garbage",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_garbage:1.2.1",
-      "released_at": "2026-11-10T18:02:28Z",
+      "release_id": "github:madpatrick/domoticz_garbage:1.4.1",
+      "released_at": "2026-11-30T15:41:48Z",
       "repository_identity": "github.com/madpatrick/domoticz_garbage",
-      "revision": 3,
+      "revision": 4,
       "supersedes": [
         "github:madpatrick/domoticz_garbage:1.0.0",
-        "github:madpatrick/domoticz_garbage:1.1.1"
+        "github:madpatrick/domoticz_garbage:1.1.1",
+        "github:madpatrick/domoticz_garbage:1.2.1"
       ],
-      "tag": "1.2.1",
-      "version": "1.2.1"
+      "tag": "1.4.1",
+      "version": "1.4.1"
     },
     {
       "artifact": {
@@ -1354,27 +1386,29 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "galadril-Domoticz-MeshCore-Plugin-ea63db0",
-        "sha256": "619e6891c5b0dad605dc167720116135ad094f931cce417bc0e3f5caf258ef22",
-        "size": 3249818,
+        "root_prefix": "galadril-Domoticz-MeshCore-Plugin-20ddcd8",
+        "sha256": "cb4b6c4cd1b1c912db05dd94b8f647fe37ac8500e2a5d47061f03a20fedcb8ca",
+        "size": 3249819,
         "source_path": ".",
-        "tree_sha256": "0e7d34a2819a310004cba79b5ceaf9e887de95312a7d89132b5279072bd82971",
-        "url": "https://api.github.com/repos/galadril/domoticz-meshcore-plugin/zipball/ea63db0a1103b436c48df04492a2057a8cd1ab55"
+        "tree_sha256": "950fb92c7c63ae8cf10bf7a8935fb59e2a4f5126b2ec41386821854339d4ceb8",
+        "url": "https://api.github.com/repos/galadril/domoticz-meshcore-plugin/zipball/20ddcd8c67beeb79a935174091d7a99e8bb038a3"
       },
       "certified_identity": {
         "domoticz_key": "MeshCore",
         "plugin_py_sha256": "44566ce2d9dfb143cbc0b7068d502631adc3fa2c2f6779913cbc046077de3ff8"
       },
-      "commit": "ea63db0a1103b436c48df04492a2057a8cd1ab55",
+      "commit": "20ddcd8c67beeb79a935174091d7a99e8bb038a3",
       "package_id": "MeshCore",
       "provider": "github",
-      "release_id": "github:galadril/domoticz-meshcore-plugin:v0.1.0",
-      "released_at": "2026-05-23T08:42:35Z",
+      "release_id": "github:galadril/domoticz-meshcore-plugin:v0.1.1",
+      "released_at": "2026-12-01T12:26:01Z",
       "repository_identity": "github.com/galadril/domoticz-meshcore-plugin",
-      "revision": 1,
-      "supersedes": [],
-      "tag": "v0.1.0",
-      "version": "0.1.0"
+      "revision": 2,
+      "supersedes": [
+        "github:galadril/domoticz-meshcore-plugin:v0.1.0"
+      ],
+      "tag": "v0.1.1",
+      "version": "0.1.1"
     },
     {
       "artifact": {
@@ -1416,27 +1450,29 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "JanJaapKo-SessyBattery-e1e450d",
-        "sha256": "2fcdfb615e8b181f90891b0fe27d1d69e044bdf96482da1327583f1426ea91c3",
-        "size": 26160,
+        "root_prefix": "JanJaapKo-SessyBattery-f49276c",
+        "sha256": "4d91cb842f571feec51118f060a2e0e9e48361b4682f913170921c39844bb5df",
+        "size": 39345,
         "source_path": ".",
-        "tree_sha256": "3ebe380a89a6ff94c31a404d23f16c282e90235fbdc6ae2eeda617eaeebbe2dc",
-        "url": "https://api.github.com/repos/janjaapko/sessybattery/zipball/e1e450d0182356302eb7ad20667bf29e6cd26f1a"
+        "tree_sha256": "aaaa124c3a84392a5178b4685e614cbc348665adc067639e7609dcae88750b63",
+        "url": "https://api.github.com/repos/janjaapko/sessybattery/zipball/f49276c570e805c2740ee32a11eaaa2301945635"
       },
       "certified_identity": {
         "domoticz_key": "SessyBattery",
-        "plugin_py_sha256": "87cc7a80ee38bea9faa3c02af5db858e9bdfa42c99d6a26ab8c8c38a063975e9"
+        "plugin_py_sha256": "61dac11824c9503ec3ff191ab67e61dcd873067ad69ed6edcaa49133f9cf3e62"
       },
-      "commit": "e1e450d0182356302eb7ad20667bf29e6cd26f1a",
+      "commit": "f49276c570e805c2740ee32a11eaaa2301945635",
       "package_id": "SessyBattery",
       "provider": "github",
-      "release_id": "github:janjaapko/sessybattery:v1.0.0",
-      "released_at": "2026-03-14T11:35:06Z",
+      "release_id": "github:janjaapko/sessybattery:v1.0.2",
+      "released_at": "2026-11-29T13:28:16Z",
       "repository_identity": "github.com/janjaapko/sessybattery",
-      "revision": 1,
-      "supersedes": [],
-      "tag": "v1.0.0",
-      "version": "1.0.0"
+      "revision": 2,
+      "supersedes": [
+        "github:janjaapko/sessybattery:v1.0.0"
+      ],
+      "tag": "v1.0.2",
+      "version": "1.0.2"
     },
     {
       "artifact": {
@@ -1446,30 +1482,31 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-Solaredge_modbustcp-67ee36f",
-        "sha256": "9d1bf59d113423f70ecc2a3bedde14df1c02361ce6c27bc3b9a236adffc2b254",
-        "size": 56478,
+        "root_prefix": "MadPatrick-Solaredge_modbustcp-b914ae3",
+        "sha256": "22be9f476496572e1cba62ce7e90d23169ae1f1c150af969da7f5ca5e104f328",
+        "size": 35174,
         "source_path": ".",
-        "tree_sha256": "63971c429ea8aacd3aea5612fe0bc3598eede48ca08e90353a5e3881cecce5d4",
-        "url": "https://api.github.com/repos/madpatrick/solaredge_modbustcp/zipball/67ee36f0635140d0a2695275c285407caf511462"
+        "tree_sha256": "e6a0f77642bf5d6d9a13043b3fbc99941b067f4d49b6555256de43b94989807b",
+        "url": "https://api.github.com/repos/madpatrick/solaredge_modbustcp/zipball/b914ae37df34b46ff929c1bcb066a4d01889bc92"
       },
       "certified_identity": {
         "domoticz_key": "SolarEdge_ModbusTCP",
-        "plugin_py_sha256": "e10a985a8a8f8f2b68e468b45c6c066d1134e0f2ae1e097ae4ea09f201455fa3"
+        "plugin_py_sha256": "9eade30ed5e8357d3e82daf61ee6af46ed85e5876a3e486d7db9d02d019ea22d"
       },
-      "commit": "67ee36f0635140d0a2695275c285407caf511462",
+      "commit": "b914ae37df34b46ff929c1bcb066a4d01889bc92",
       "package_id": "Solaredge_modbustcp",
       "provider": "github",
-      "release_id": "github:madpatrick/solaredge_modbustcp:2.1.5",
-      "released_at": "2026-08-08T08:21:03Z",
+      "release_id": "github:madpatrick/solaredge_modbustcp:2.1.8",
+      "released_at": "2026-12-02T18:12:27Z",
       "repository_identity": "github.com/madpatrick/solaredge_modbustcp",
-      "revision": 3,
+      "revision": 4,
       "supersedes": [
         "github:madpatrick/solaredge_modbustcp:2.1.1",
-        "github:madpatrick/solaredge_modbustcp:2.1.2"
+        "github:madpatrick/solaredge_modbustcp:2.1.2",
+        "github:madpatrick/solaredge_modbustcp:2.1.5"
       ],
-      "tag": "2.1.5",
-      "version": "2.1.5"
+      "tag": "2.1.8",
+      "version": "2.1.8"
     },
     {
       "artifact": {
@@ -1500,6 +1537,36 @@
       "supersedes": [],
       "tag": "v0.0.4",
       "version": "0.0.4"
+    },
+    {
+      "artifact": {
+        "kind": "source_zip",
+        "migration": {
+          "evidence": "commit_source_archive",
+          "mode": "automatic"
+        },
+        "provenance": "forge_source_archive",
+        "root_prefix": "Sateetje-Solis-Modbus-ca07019",
+        "sha256": "ec13d7f139a91057b57f778dd4cd6b28cccd69492d20c5803a45ce74d1d843db",
+        "size": 47060,
+        "source_path": ".",
+        "tree_sha256": "4758cc94420228a9e13d46be72345ca8ef48bcf9d6c1c842b7b5996cdfecb669",
+        "url": "https://api.github.com/repos/sateetje/solis-modbus/zipball/ca07019e9b067d74a4b802b1b002ae6d75473280"
+      },
+      "certified_identity": {
+        "domoticz_key": "SolisS6ReadOnly",
+        "plugin_py_sha256": "ed30f5fce5a1267c8fa057d8c2ec38491a99929c2404ed0c86967cb2ffb7060e"
+      },
+      "commit": "ca07019e9b067d74a4b802b1b002ae6d75473280",
+      "package_id": "Solis-Modbus",
+      "provider": "github",
+      "release_id": "github:sateetje/solis-modbus:v1.1.0",
+      "released_at": "2026-11-28T14:52:57Z",
+      "repository_identity": "github.com/sateetje/solis-modbus",
+      "revision": 1,
+      "supersedes": [],
+      "tag": "v1.1.0",
+      "version": "1.1.0"
     },
     {
       "artifact": {
@@ -2080,30 +2147,31 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "rleunk-easee-domoticz-8a636a5",
-        "sha256": "a1274f1bf72d297a1b9e48fc6085d71c330d344fe060a860e8c69b7fc8d78033",
-        "size": 669807,
+        "root_prefix": "rleunk-easee-domoticz-3fe1cf3",
+        "sha256": "ead82e7430f6832607d0364275f34b26221e07d028aed73240b03b4f60365d65",
+        "size": 684940,
         "source_path": ".",
-        "tree_sha256": "c414256967a22a541f3ecb9b26f124e99e1193d29640360f6b93a995aec42f4a",
-        "url": "https://api.github.com/repos/rleunk/easee-domoticz/zipball/8a636a5edf2bafad3d15b4cc3fc14dd7f7420b34"
+        "tree_sha256": "2e3df90e23c6b307b8e73c75d7f54054eec1171e79cbced3879555d56d8f78a3",
+        "url": "https://api.github.com/repos/rleunk/easee-domoticz/zipball/3fe1cf3576ac506e56eb398d3c3c56e6e3d6ffdd"
       },
       "certified_identity": {
         "domoticz_key": "EaseeCloudAutoDiscoveryV1000",
-        "plugin_py_sha256": "2538e2cf957706bc89a7bf1998311b57d7e60a6df8c7ae3b7ada675b5279b316"
+        "plugin_py_sha256": "eaad1d569815a7629a398f70883895b5e82a5993c683a445ee722b2fef84d7fa"
       },
-      "commit": "8a636a5edf2bafad3d15b4cc3fc14dd7f7420b34",
+      "commit": "3fe1cf3576ac506e56eb398d3c3c56e6e3d6ffdd",
       "package_id": "easee-domoticz",
       "provider": "github",
-      "release_id": "github:rleunk/easee-domoticz:v1.1.7",
-      "released_at": "2026-09-01T15:07:01Z",
+      "release_id": "github:rleunk/easee-domoticz:v1.1.10",
+      "released_at": "2026-11-29T16:35:00Z",
       "repository_identity": "github.com/rleunk/easee-domoticz",
-      "revision": 3,
+      "revision": 4,
       "supersedes": [
         "github:rleunk/easee-domoticz:v1.1.5",
-        "github:rleunk/easee-domoticz:v1.1.6"
+        "github:rleunk/easee-domoticz:v1.1.6",
+        "github:rleunk/easee-domoticz:v1.1.7"
       ],
-      "tag": "v1.1.7",
-      "version": "1.1.7"
+      "tag": "v1.1.10",
+      "version": "1.1.10"
     },
     {
       "artifact": {
@@ -2357,7 +2425,7 @@
     }
   ],
   "schema_version": 2,
-  "sequence": 34,
+  "sequence": 35,
   "tombstones": [
     {
       "last_revision": 1,
