@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.32.6](https://github.com/adrighem/PyPluginStore/compare/v2.32.5...v2.32.6) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ci:** add post-merge identity verification to catch manual domoticz_key overrides ([4c69ee8](https://github.com/adrighem/PyPluginStore/commit/4c69ee834817e4e50467b3055d62033e1a9e0b5f))
+* **ci:** make registry identity verification check v2 packages ([#237](https://github.com/adrighem/PyPluginStore/issues/237)) ([d8b7550](https://github.com/adrighem/PyPluginStore/commit/d8b7550f5b7d23b262573ba560fd1cec9504d87f))
+* define no-op onDeviceModified (domoticz/domoticz[#7216](https://github.com/adrighem/PyPluginStore/issues/7216)) ([ac16f4b](https://github.com/adrighem/PyPluginStore/commit/ac16f4b2973d39190ea459e9d2406b4545310a53))
+* **registry:** add Domoticz-AirQualityEurope, Solis-Modbus ([#235](https://github.com/adrighem/PyPluginStore/issues/235)) ([8c38f8b](https://github.com/adrighem/PyPluginStore/commit/8c38f8b5ce3a57f154d2ec14d7efc50381ade119))
+* **registry:** block Balimo-domoticz-plugin rescans and drop its stale metadata ([#236](https://github.com/adrighem/PyPluginStore/issues/236)) ([c2068c5](https://github.com/adrighem/PyPluginStore/commit/c2068c5d2e621b0528b53a4f5132665d748f36c9))
+
 ## [2.32.5](https://github.com/adrighem/PyPluginStore/compare/v2.32.4...v2.32.5) (2026-11-25)
 
 
