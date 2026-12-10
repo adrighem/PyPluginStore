@@ -170,42 +170,6 @@
       "source": "detected"
     },
     {
-      "branch": "main",
-      "confidence": "medium",
-      "evidence_class": "linux_evidence",
-      "identity": "github.com/xavloco/balimo-domoticz-plugin@main",
-      "last_detection": {
-        "confidence": "medium",
-        "evidence_class": "linux_evidence",
-        "platforms": [
-          "linux"
-        ],
-        "reasons": [
-          "README.md: mentions Raspberry Pi/Raspbian",
-          "README.md: uses apt package installation",
-          "README.md: uses sudo",
-          "README.md: uses systemd",
-          "README.md: uses shell commands",
-          "helper.py: uses apt package installation",
-          "helper.py: uses sudo"
-        ],
-        "scores": {
-          "both": 0,
-          "linux": 21,
-          "windows": 0
-        }
-      },
-      "owner": "xavloco",
-      "package_id": "Balimo-domoticz-plugin",
-      "policy_action": "unchanged",
-      "registry_platforms": [
-        "linux"
-      ],
-      "repository": "Balimo-domoticz-plugin",
-      "reviewed": false,
-      "source": "detected"
-    },
-    {
       "branch": "master",
       "confidence": "low",
       "evidence_class": "generic_python",
