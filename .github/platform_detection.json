@@ -509,8 +509,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -880,6 +880,38 @@
       "repository": "domoticz-AirPurifier",
       "reviewed": false,
       "source": "unknown"
+    },
+    {
+      "branch": "main",
+      "confidence": "medium",
+      "evidence_class": "linux_evidence",
+      "identity": "github.com/blooesky/domoticz-airqualityeurope@main",
+      "last_detection": {
+        "confidence": "medium",
+        "evidence_class": "linux_evidence",
+        "platforms": [
+          "linux"
+        ],
+        "reasons": [
+          "README.md: uses sudo",
+          "README.md: uses systemd",
+          "README.md: uses shell commands"
+        ],
+        "scores": {
+          "both": 0,
+          "linux": 8,
+          "windows": 0
+        }
+      },
+      "owner": "blooesky",
+      "package_id": "Domoticz-AirQualityEurope",
+      "policy_action": "unchanged",
+      "registry_platforms": [
+        "linux"
+      ],
+      "repository": "Domoticz-AirQualityEurope",
+      "reviewed": false,
+      "source": "detected"
     },
     {
       "branch": "main",
@@ -6714,11 +6746,12 @@
           "README.nl.md: uses Windows script files",
           "docs/icon-options/README.md: uses PowerShell",
           "docs/icon-options/README.md: uses Windows script files",
+          "domoticz_energy_hints.py: uses Unix system paths",
           "VERSIONING.md: uses shell commands",
+          "VERSIONING.nl.md: uses shell commands",
           "STABLE.md: uses sudo",
           "STABLE.md: uses systemd",
           "STABLE.md: uses shell commands",
-          "VERSIONING.nl.md: uses shell commands",
           "INSTALL.md: uses apt package installation",
           "INSTALL.md: uses sudo",
           "INSTALL.md: uses systemd",
@@ -6735,16 +6768,12 @@
           "INSTALL.nl.md: uses sudo",
           "INSTALL.nl.md: uses systemd",
           "INSTALL.nl.md: uses chmod",
-          "INSTALL.nl.md: uses shell commands",
-          "CHANGELOG.md: uses Windows script files",
-          "docs/RELEASE_1.1.6.md: uses sudo",
-          "docs/RELEASE_1.1.6.md: uses systemd",
-          "docs/RELEASE_1.1.6.md: uses shell commands"
+          "INSTALL.nl.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 86,
-          "windows": 21
+          "linux": 82,
+          "windows": 17
         }
       },
       "owner": "rleunk",
@@ -7773,11 +7802,12 @@
         "reasons": [
           "README.md: uses sudo",
           "README.md: uses systemd",
-          "README.md: uses shell commands"
+          "README.md: uses shell commands",
+          "tests/test_plugin.py: uses Unix system paths"
         ],
         "scores": {
           "both": 0,
-          "linux": 8,
+          "linux": 12,
           "windows": 0
         }
       },
@@ -7960,8 +7990,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -9231,8 +9261,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -9413,6 +9443,39 @@
         "windows"
       ],
       "repository": "SolaxHTTP",
+      "reviewed": false,
+      "source": "detected"
+    },
+    {
+      "branch": "main",
+      "confidence": "medium",
+      "evidence_class": "linux_evidence",
+      "identity": "github.com/sateetje/solis-modbus@main",
+      "last_detection": {
+        "confidence": "medium",
+        "evidence_class": "linux_evidence",
+        "platforms": [
+          "linux"
+        ],
+        "reasons": [
+          "README.md: uses sudo",
+          "README.md: uses systemd",
+          "README.md: uses shell commands"
+        ],
+        "requires_python": ">=3.8",
+        "scores": {
+          "both": 0,
+          "linux": 8,
+          "windows": 0
+        }
+      },
+      "owner": "Sateetje",
+      "package_id": "Solis-Modbus",
+      "policy_action": "unchanged",
+      "registry_platforms": [
+        "linux"
+      ],
+      "repository": "Solis-Modbus",
       "reviewed": false,
       "source": "detected"
     },
@@ -9669,8 +9732,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
