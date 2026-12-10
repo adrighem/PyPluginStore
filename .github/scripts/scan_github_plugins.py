@@ -87,6 +87,7 @@ REPO_BLOCKLIST = {
     "domoticz/domoticz",
     "galadril/domoticz-python-plugin-template",
     "hedda/domoticz-zigpy",
+    "xavloco/balimo-domoticz-plugin",
     "ycahome/pp-manager",
     "zigbeefordomoticz/test_domoticzex",
 }
