@@ -1825,6 +1825,28 @@
       }
     },
     {
+      "package_id": "Domoticz-Solplanet",
+      "domoticz_key": "Solplanet_inverter",
+      "description": "Solplanet Inverter plugin for Domoticz – local, cloud-independent solar production and energy monitoring with external meter support.",
+      "repository": {
+        "url": "https://github.com/szelessavalapitvany/Domoticz-Solplanet",
+        "branch": "main"
+      },
+      "platforms": [],
+      "delivery": {
+        "preferred": "release_if_indexed",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      }
+    },
+    {
       "package_id": "Domoticz-Stipple-Plugin",
       "domoticz_key": "STIPPLE",
       "description": "Domoticz python plugin to connect / integrate with Stipple (Ulanzi TC002 CFW)",
@@ -6978,6 +7000,28 @@
       "platforms": [
         "linux"
       ],
+      "delivery": {
+        "preferred": "release_if_indexed",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      }
+    },
+    {
+      "package_id": "ithowifi-domoticz-integration",
+      "domoticz_key": "IthoWiFi",
+      "description": "Domoticz plugin for the NRG.Watch add-on for Itho (REST API, no MQTT)",
+      "repository": {
+        "url": "https://github.com/arjenhiemstra/ithowifi-domoticz-integration",
+        "branch": "main"
+      },
+      "platforms": [],
       "delivery": {
         "preferred": "release_if_indexed",
         "git_supported": true,

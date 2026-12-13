@@ -4830,6 +4830,35 @@
     },
     {
       "branch": "main",
+      "confidence": "unknown",
+      "evidence_class": "legacy",
+      "identity": "github.com/szelessavalapitvany/domoticz-solplanet@main",
+      "last_detection": {
+        "confidence": "low",
+        "evidence_class": "generic_python",
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "reasons": [
+          "README.md: uses shell commands"
+        ],
+        "scores": {
+          "both": 0,
+          "linux": 2,
+          "windows": 0
+        }
+      },
+      "owner": "szelessavalapitvany",
+      "package_id": "Domoticz-Solplanet",
+      "policy_action": "kept_low_confidence_new",
+      "registry_platforms": [],
+      "repository": "Domoticz-Solplanet",
+      "reviewed": false,
+      "source": "unknown"
+    },
+    {
+      "branch": "main",
       "confidence": "medium",
       "evidence_class": "linux_evidence",
       "identity": "github.com/galadril/domoticz-stipple-plugin@main",
@@ -6576,11 +6605,18 @@
         "reasons": [
           "README.md: uses sudo",
           "README.md: uses systemd",
-          "README.md: uses shell commands"
+          "README.md: uses shell commands",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 8,
+          "linux": 22,
           "windows": 0
         }
       },
@@ -6952,24 +6988,29 @@
       "evidence_class": "generic_python",
       "identity": "github.com/madpatrick/domoticz_f1@main",
       "last_detection": {
-        "confidence": "low",
-        "evidence_class": "generic_python",
+        "confidence": "medium",
+        "evidence_class": "linux_evidence",
         "platforms": [
-          "linux",
-          "windows"
+          "linux"
         ],
         "reasons": [
-          "generic: no Linux-only or Windows-only evidence found"
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 0,
+          "linux": 14,
           "windows": 0
         }
       },
       "owner": "MadPatrick",
       "package_id": "F1_race",
-      "policy_action": "unchanged",
+      "policy_action": "kept_existing_requires_high_confidence",
       "registry_platforms": [
         "linux",
         "windows"
@@ -7114,25 +7155,31 @@
       "evidence_class": "generic_python",
       "identity": "github.com/madpatrick/domoticz_fullykiosk@main",
       "last_detection": {
-        "confidence": "low",
-        "evidence_class": "generic_python",
+        "confidence": "medium",
+        "evidence_class": "linux_evidence",
         "platforms": [
-          "linux",
-          "windows"
+          "linux"
         ],
         "reasons": [
           "README.md: uses sudo",
-          "README.md: uses systemd"
+          "README.md: uses systemd",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 6,
+          "linux": 20,
           "windows": 0
         }
       },
       "owner": "MadPatrick",
       "package_id": "FullyKiosk",
-      "policy_action": "unchanged",
+      "policy_action": "kept_existing_requires_high_confidence",
       "registry_platforms": [
         "linux",
         "windows"
@@ -7189,11 +7236,18 @@
         "reasons": [
           "README.md: uses sudo",
           "README.md: uses systemd",
-          "README.md: uses shell commands"
+          "README.md: uses shell commands",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 8,
+          "linux": 22,
           "windows": 0
         }
       },
@@ -7803,11 +7857,18 @@
           "README.md: uses sudo",
           "README.md: uses systemd",
           "README.md: uses shell commands",
-          "tests/test_plugin.py: uses Unix system paths"
+          "tests/test_plugin.py: uses Unix system paths",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 12,
+          "linux": 26,
           "windows": 0
         }
       },
@@ -8075,6 +8136,35 @@
       "repository": "Domoticz-Itho-Wifi-Plugin",
       "reviewed": false,
       "source": "detected"
+    },
+    {
+      "branch": "main",
+      "confidence": "unknown",
+      "evidence_class": "legacy",
+      "identity": "github.com/arjenhiemstra/ithowifi-domoticz-integration@main",
+      "last_detection": {
+        "confidence": "low",
+        "evidence_class": "generic_python",
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "reasons": [
+          "generic: no Linux-only or Windows-only evidence found"
+        ],
+        "scores": {
+          "both": 0,
+          "linux": 0,
+          "windows": 0
+        }
+      },
+      "owner": "arjenhiemstra",
+      "package_id": "ithowifi-domoticz-integration",
+      "policy_action": "kept_low_confidence_new",
+      "registry_platforms": [],
+      "repository": "ithowifi-domoticz-integration",
+      "reviewed": false,
+      "source": "unknown"
     },
     {
       "branch": "main",
@@ -8383,11 +8473,18 @@
           "readme.md: uses apt package installation",
           "readme.md: uses sudo",
           "readme.md: uses systemd",
-          "readme.md: uses shell commands"
+          "readme.md: uses shell commands",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 12,
+          "linux": 26,
           "windows": 0
         }
       },
@@ -9289,25 +9386,30 @@
       "evidence_class": "generic_python",
       "identity": "github.com/madpatrick/solaredge_modbustcp@main",
       "last_detection": {
-        "confidence": "low",
-        "evidence_class": "generic_python",
+        "confidence": "medium",
+        "evidence_class": "linux_evidence",
         "platforms": [
-          "linux",
-          "windows"
+          "linux"
         ],
         "reasons": [
-          "generic: no Linux-only or Windows-only evidence found"
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "requires_python": ">=3.8",
         "scores": {
           "both": 0,
-          "linux": 0,
+          "linux": 14,
           "windows": 0
         }
       },
       "owner": "MadPatrick",
       "package_id": "Solaredge_modbustcp",
-      "policy_action": "unchanged",
+      "policy_action": "kept_existing_requires_high_confidence",
       "registry_platforms": [
         "linux",
         "windows"
@@ -9494,11 +9596,18 @@
           "README.md: uses apt package installation",
           "README.md: uses sudo",
           "README.md: uses systemd",
-          "README.md: uses shell commands"
+          "README.md: uses shell commands",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 12,
+          "linux": 26,
           "windows": 0
         }
       },
@@ -9769,11 +9878,18 @@
           "README.md: uses apt package installation",
           "README.md: uses sudo",
           "README.md: uses systemd",
-          "README.md: uses shell commands"
+          "README.md: uses shell commands",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 12,
+          "linux": 26,
           "windows": 0
         }
       },
@@ -9969,12 +10085,19 @@
           "README.md: uses sudo",
           "README.md: uses systemd",
           "README.md: uses shell commands",
+          ".claude/agents/refactorer.md: uses shell commands",
+          ".claude/agents/test-writer.md: uses shell commands",
+          ".claude/agents/docs-writer.md: uses shell commands",
+          ".claude/agents/debugger.md: uses shell commands",
           ".claude/hooks/session-start.sh: Linux-oriented file name",
-          ".claude/hooks/session-start.sh: uses shell commands"
+          ".claude/hooks/session-start.sh: uses shell commands",
+          ".claude/agents/python-specialist.md: uses shell commands",
+          ".claude/agents/code-reviewer.md: uses shell commands",
+          ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 13,
+          "linux": 27,
           "windows": 0
         }
       },

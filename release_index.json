@@ -1,7 +1,7 @@
 {
-  "expires_at": "2026-12-26T13:37:57Z",
-  "generated_at": "2026-12-10T13:37:57Z",
-  "registry_sha256": "7dd82d0d4bd4b8404c1a480277d230ab2f89af31e11271fa63a28b2ec1ff7075",
+  "expires_at": "2026-12-29T18:43:59Z",
+  "generated_at": "2026-12-13T18:43:59Z",
+  "registry_sha256": "5f9a1a4fb171904993e1723e562d9ac142f6e0f4496ff087cf2fe884eea4ee10",
   "releases": [
     {
       "artifact": {
@@ -43,27 +43,29 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "fratton-BeemEnergy-5a41b4c",
-        "sha256": "a5e073b1d310353eaee4b6036a5940121f86016203781770093cf192c2384046",
-        "size": 11764,
+        "root_prefix": "fratton-BeemEnergy-0b06bf4",
+        "sha256": "75cf949f5b67e7a4c0313e6e9854e33e930af818258cc72ccd448b8768b60e1b",
+        "size": 17880,
         "source_path": ".",
-        "tree_sha256": "59fa4bfa95d80e54285dca852aea821bb6fc7d48aef9688ffa00bd90d37f7db3",
-        "url": "https://api.github.com/repos/fratton/beemenergy/zipball/5a41b4c7ef03eb6ee1367fc73657531b815fc3b6"
+        "tree_sha256": "d28d377782acbb76682a71c8f075cfa192fe502d9d8c7e2bfa6b4d1636bd7358",
+        "url": "https://api.github.com/repos/fratton/beemenergy/zipball/0b06bf4ecd50a014b29fcea971fb24931c9fe383"
       },
       "certified_identity": {
         "domoticz_key": "beemenergy",
-        "plugin_py_sha256": "78d97bab3c1a5964336be1eed07ca33fa21c7d18a75b3054e0c36c4b6a68a94d"
+        "plugin_py_sha256": "39f862dd98f7fdab7149f3179cd8b07bf9670434cbc2d4939c81e0019c8007fa"
       },
-      "commit": "5a41b4c7ef03eb6ee1367fc73657531b815fc3b6",
+      "commit": "0b06bf4ecd50a014b29fcea971fb24931c9fe383",
       "package_id": "BeemEnergy",
       "provider": "github",
-      "release_id": "github:fratton/beemenergy:v1.2.0",
-      "released_at": "2026-08-25T20:28:34Z",
+      "release_id": "github:fratton/beemenergy:v1.3.0",
+      "released_at": "2026-12-13T18:38:10Z",
       "repository_identity": "github.com/fratton/beemenergy",
-      "revision": 1,
-      "supersedes": [],
-      "tag": "v1.2.0",
-      "version": "1.2.0"
+      "revision": 2,
+      "supersedes": [
+        "github:fratton/beemenergy:v1.2.0"
+      ],
+      "tag": "v1.3.0",
+      "version": "1.3.0"
     },
     {
       "artifact": {
@@ -999,29 +1001,30 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_dreame-bba1ac0",
-        "sha256": "e80dc841aaf77132e461f381dfa531b11288c714def10770c4da324b7a121a38",
-        "size": 21409,
+        "root_prefix": "MadPatrick-domoticz_dreame-5de27ec",
+        "sha256": "047c434aa3ebafecc09d5f02a9fa3472b2db5cc103d8726f1630f302e4bfb40c",
+        "size": 30122,
         "source_path": ".",
-        "tree_sha256": "acba56f3fd4c5657c64bae0f68d0e5a5fecbf6291d308c6128e534dfb746761d",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_dreame/zipball/bba1ac06f094e9c200f131c103cac02a5ea8c967"
+        "tree_sha256": "460452842f510e150cb77ebfcd6e0f58d2a4b6105e215fd9738232acf6dfbfdd",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_dreame/zipball/5de27ecf0162a206005a63696393beb5b0a25152"
       },
       "certified_identity": {
         "domoticz_key": "DreameApi",
-        "plugin_py_sha256": "36befb30e181d69d5349f1313ec4692a5f10ab745623ad13dbc2968401745e54"
+        "plugin_py_sha256": "549f235d4cb77d5d3106489419fbed4b57ff03341059b1e83f44be21f42d7538"
       },
-      "commit": "bba1ac06f094e9c200f131c103cac02a5ea8c967",
+      "commit": "5de27ecf0162a206005a63696393beb5b0a25152",
       "package_id": "Dreame",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_dreame:0.9.9",
-      "released_at": "2026-07-23T16:50:02Z",
+      "release_id": "github:madpatrick/domoticz_dreame:0.10.1",
+      "released_at": "2026-12-13T14:50:47Z",
       "repository_identity": "github.com/madpatrick/domoticz_dreame",
-      "revision": 2,
+      "revision": 3,
       "supersedes": [
-        "github:madpatrick/domoticz_dreame:0.8.3"
+        "github:madpatrick/domoticz_dreame:0.8.3",
+        "github:madpatrick/domoticz_dreame:0.9.9"
       ],
-      "tag": "0.9.9",
-      "version": "0.9.9"
+      "tag": "0.10.1",
+      "version": "0.10.1"
     },
     {
       "artifact": {
@@ -1091,33 +1094,34 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_F1-fd7a48e",
-        "sha256": "9fe16bfff4212361b1ac7f695c3d59779489bad9f2b678c205535bc467a00363",
-        "size": 14100,
+        "root_prefix": "MadPatrick-domoticz_F1-38574fe",
+        "sha256": "71c760d4c89ca477e10e856c1e2b3279dd4714dcfdbd19bc02d8c16fa26d14e8",
+        "size": 25446,
         "source_path": ".",
-        "tree_sha256": "445a2761cded957877fa6bf0b5ff568627ac695d5ba742e932c5d674ced9c685",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_f1/zipball/fd7a48e0fed7e7de57b8152b64977d3528744439"
+        "tree_sha256": "2c3a8257bafa611cd08906098c8155be971b69e4da040cf607b9bae4044525a4",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_f1/zipball/38574feeb07bb4c271ec810e76b11753dc8ba6d1"
       },
       "certified_identity": {
         "domoticz_key": "F1Info",
-        "plugin_py_sha256": "bfc6a434d6b2af763ee53fd7e75eab922188e730b201e46ce142de4416dc45d9"
+        "plugin_py_sha256": "7be9a3d6df9e18be2daedb1b6e0056525f0b5acbc7615e58f8e425af32dedb6b"
       },
-      "commit": "fd7a48e0fed7e7de57b8152b64977d3528744439",
+      "commit": "38574feeb07bb4c271ec810e76b11753dc8ba6d1",
       "package_id": "F1_race",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_f1:0.3.1",
-      "released_at": "2026-11-01T18:40:36Z",
+      "release_id": "github:madpatrick/domoticz_f1:0.3.2",
+      "released_at": "2026-12-13T14:49:24Z",
       "repository_identity": "github.com/madpatrick/domoticz_f1",
-      "revision": 6,
+      "revision": 7,
       "supersedes": [
         "github:madpatrick/domoticz_f1:0.1.3",
         "github:madpatrick/domoticz_f1:0.1.6",
         "github:madpatrick/domoticz_f1:0.1.8",
         "github:madpatrick/domoticz_f1:0.2.1",
-        "github:madpatrick/domoticz_f1:0.3.0"
+        "github:madpatrick/domoticz_f1:0.3.0",
+        "github:madpatrick/domoticz_f1:0.3.1"
       ],
-      "tag": "0.3.1",
-      "version": "0.3.1"
+      "tag": "0.3.2",
+      "version": "0.3.2"
     },
     {
       "artifact": {
@@ -1127,31 +1131,32 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_fullykiosk-f3f6d88",
-        "sha256": "298801a890d8287e0c2638708541adafa473e212190b2d981306926f0bfe4f82",
-        "size": 20334,
+        "root_prefix": "MadPatrick-domoticz_fullykiosk-1a88aec",
+        "sha256": "e7230927881f516b33d363d29b66e1d41c79777d28d279f49b57850e9fa9bfa5",
+        "size": 33913,
         "source_path": ".",
-        "tree_sha256": "6462f65f012d08dcb592676299697d55ee4baccd67bb799e19dae0a5d7ddb796",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_fullykiosk/zipball/f3f6d88f38d838521f35ff38101ee17d0c33446a"
+        "tree_sha256": "ddce22ae99512a65c13babb6a9f6672766625def0939ccf55ae40d1bd339bbc3",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_fullykiosk/zipball/1a88aecd96c6728eae6e616fe93674179402974d"
       },
       "certified_identity": {
         "domoticz_key": "FullyKiosk",
-        "plugin_py_sha256": "8e4f62454d4d1f9fea1a74c2d85ba3591e2dbd83bd449fb68e18c801e0c7d29f"
+        "plugin_py_sha256": "053ff4256b3f2ecd954fde54c35767ff25c4c50faca4b63e92091719d5577077"
       },
-      "commit": "f3f6d88f38d838521f35ff38101ee17d0c33446a",
+      "commit": "1a88aecd96c6728eae6e616fe93674179402974d",
       "package_id": "FullyKiosk",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_fullykiosk:1.2.0",
-      "released_at": "2026-09-12T07:26:40Z",
+      "release_id": "github:madpatrick/domoticz_fullykiosk:1.3.0",
+      "released_at": "2026-12-13T14:42:41Z",
       "repository_identity": "github.com/madpatrick/domoticz_fullykiosk",
-      "revision": 4,
+      "revision": 5,
       "supersedes": [
         "github:madpatrick/domoticz_fullykiosk:1.0.4",
         "github:madpatrick/domoticz_fullykiosk:1.1.2",
-        "github:madpatrick/domoticz_fullykiosk:1.1.4"
+        "github:madpatrick/domoticz_fullykiosk:1.1.4",
+        "github:madpatrick/domoticz_fullykiosk:1.2.0"
       ],
-      "tag": "1.2.0",
-      "version": "1.2.0"
+      "tag": "1.3.0",
+      "version": "1.3.0"
     },
     {
       "artifact": {
@@ -1161,31 +1166,32 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_garbage-20ad29e",
-        "sha256": "021b16f4b9ac8f7a43b3bccaac4a04c2decf96d2e4c2ddb2307d5de89446dee5",
-        "size": 49592,
+        "root_prefix": "MadPatrick-domoticz_garbage-b0b889a",
+        "sha256": "3d89841caa80f3c65dde4d93cec1612491bb84cdd11f33e4f6cf26655e9143f7",
+        "size": 55968,
         "source_path": ".",
-        "tree_sha256": "6afee80a424a3334ad7f153c7e41b2b4c1eb8861135b700a5aa3388b22ee2638",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_garbage/zipball/20ad29e18792dd51cbeeaf7eb5329f31961d9f08"
+        "tree_sha256": "1a18328b3db942ead8622622f66271013998436208a4d5c603a607784ab2021b",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_garbage/zipball/b0b889a5f5d7d35121203507f17d80388a050cb0"
       },
       "certified_identity": {
         "domoticz_key": "GarbageCalendar",
-        "plugin_py_sha256": "d51f271ba65a80545c39f4b0333c78254b5829b38c5aee0d789c60889b389313"
+        "plugin_py_sha256": "4997fa43255a6390fb3433c7b03ff3e85ad5b97b6c0af5dbced1d67e95ef0366"
       },
-      "commit": "20ad29e18792dd51cbeeaf7eb5329f31961d9f08",
+      "commit": "b0b889a5f5d7d35121203507f17d80388a050cb0",
       "package_id": "Garbage",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_garbage:1.4.1",
-      "released_at": "2026-11-30T15:41:48Z",
+      "release_id": "github:madpatrick/domoticz_garbage:1.4.0",
+      "released_at": "2026-12-13T14:41:18Z",
       "repository_identity": "github.com/madpatrick/domoticz_garbage",
-      "revision": 4,
+      "revision": 5,
       "supersedes": [
         "github:madpatrick/domoticz_garbage:1.0.0",
         "github:madpatrick/domoticz_garbage:1.1.1",
-        "github:madpatrick/domoticz_garbage:1.2.1"
+        "github:madpatrick/domoticz_garbage:1.2.1",
+        "github:madpatrick/domoticz_garbage:1.4.1"
       ],
-      "tag": "1.4.1",
-      "version": "1.4.1"
+      "tag": "1.4.0",
+      "version": "1.4.0"
     },
     {
       "artifact": {
@@ -1257,32 +1263,33 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_HP_ilo-4876902",
-        "sha256": "4e0df81668953739f34d7e4a64cf83ae8e592d7cf5c8e5f53b20dc2d0a451fac",
-        "size": 23956,
+        "root_prefix": "MadPatrick-domoticz_HP_ilo-96ce244",
+        "sha256": "989f1e21b702792617bbc9f618ed13f3cea65f87582c2edec7020543a4be8075",
+        "size": 37064,
         "source_path": ".",
-        "tree_sha256": "2790acd7b7a5b6c127e194db469dfe51a9a3019b60e948b037bff06f0e04fd54",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_hp_ilo/zipball/48769027e7fc78134f35008bd50afcc13f59731c"
+        "tree_sha256": "8167fcc478a9348a8957faeadeae87d407f9a1daa98dbadf304c5861ca7013a9",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_hp_ilo/zipball/96ce2447a8e2984710b8d350a4775f1f15fee24b"
       },
       "certified_identity": {
         "domoticz_key": "hp_ilo",
-        "plugin_py_sha256": "379a21aa2da14fc49e81139d85661894866039ef7c73642327750b75b79264ba"
+        "plugin_py_sha256": "fc72c5d9101f9ba6c4c07c8d89f9cba59a1609d3206629ee5908511b2f4b0bbc"
       },
-      "commit": "48769027e7fc78134f35008bd50afcc13f59731c",
+      "commit": "96ce2447a8e2984710b8d350a4775f1f15fee24b",
       "package_id": "HP_iLo",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_hp_ilo:1.2.8",
-      "released_at": "2026-09-29T17:49:42Z",
+      "release_id": "github:madpatrick/domoticz_hp_ilo:1.3.0",
+      "released_at": "2026-12-13T14:49:59Z",
       "repository_identity": "github.com/madpatrick/domoticz_hp_ilo",
-      "revision": 5,
+      "revision": 6,
       "supersedes": [
         "github:madpatrick/domoticz_hp_ilo:1.0.1",
         "github:madpatrick/domoticz_hp_ilo:1.2.3",
         "github:madpatrick/domoticz_hp_ilo:1.2.6",
-        "github:madpatrick/domoticz_hp_ilo:1.2.7"
+        "github:madpatrick/domoticz_hp_ilo:1.2.7",
+        "github:madpatrick/domoticz_hp_ilo:1.2.8"
       ],
-      "tag": "1.2.8",
-      "version": "1.2.8"
+      "tag": "1.3.0",
+      "version": "1.3.0"
     },
     {
       "artifact": {
@@ -1352,31 +1359,32 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_lyrion-790311d",
-        "sha256": "3e96a9db03d3e1523bed3951fc448e8bfaac1b5089a6f4568d0e7d21eca6ff39",
-        "size": 21413,
+        "root_prefix": "MadPatrick-domoticz_lyrion-86570f7",
+        "sha256": "85e2e124d0f5cb893e6b8601ba5baf1fc10ac002a164729529e420c5674c35cb",
+        "size": 34287,
         "source_path": ".",
-        "tree_sha256": "ce0d1eb62d8074192d34877a7a2023ba418a98a64f442469f21316e2070f4b94",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_lyrion/zipball/790311d7f98d8f5e7cadb143c025e397aabeecb6"
+        "tree_sha256": "02d3731d09dcc6c4368fd84604a93562fa1b31ee602d6f1bb0b4f3d4e399664d",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_lyrion/zipball/86570f75cbb0063d541047fa527e329f22551cb7"
       },
       "certified_identity": {
         "domoticz_key": "LyrionMusicServer",
-        "plugin_py_sha256": "01a50bbf29223ff4705729d5fcac4329823c86e7a83d2dca99bbcac8c0a29b31"
+        "plugin_py_sha256": "12e5ee28629f7245cf4eb9d6d174b7e6c22a7cf2cc03c7d83b16cb861a753cd4"
       },
-      "commit": "790311d7f98d8f5e7cadb143c025e397aabeecb6",
+      "commit": "86570f75cbb0063d541047fa527e329f22551cb7",
       "package_id": "Lyrion",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_lyrion:2.3.0",
-      "released_at": "2026-09-12T07:27:26Z",
+      "release_id": "github:madpatrick/domoticz_lyrion:2.4.0",
+      "released_at": "2026-12-13T14:47:52Z",
       "repository_identity": "github.com/madpatrick/domoticz_lyrion",
-      "revision": 4,
+      "revision": 5,
       "supersedes": [
         "github:madpatrick/domoticz_lyrion:2.1.9",
         "github:madpatrick/domoticz_lyrion:2.2.1",
-        "github:madpatrick/domoticz_lyrion:2.2.3"
+        "github:madpatrick/domoticz_lyrion:2.2.3",
+        "github:madpatrick/domoticz_lyrion:2.3.0"
       ],
-      "tag": "2.3.0",
-      "version": "2.3.0"
+      "tag": "2.4.0",
+      "version": "2.4.0"
     },
     {
       "artifact": {
@@ -1576,24 +1584,24 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_somfy-606dced",
-        "sha256": "110543d17edade3a805e553458c380d9674eff309a8b6a59a8b7500692459212",
-        "size": 37069,
+        "root_prefix": "MadPatrick-domoticz_somfy-18a04a1",
+        "sha256": "fe6dc81c2968edb7e0e7b1a7008790346523ab39c99f721afcb3cb01ee206d2b",
+        "size": 47554,
         "source_path": ".",
-        "tree_sha256": "2bcd90ed3df0c538b622064d81116454149fa96bf88689ee0943e0940eab3d31",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_somfy/zipball/606dcedecb3b69ef4ebd7c2d239cfde12e8706db"
+        "tree_sha256": "5fdbe203b5098566cecd72fca03f8ac0e493ed3e52b04f81031a28e0ecc55398",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_somfy/zipball/18a04a15d8840f056dd134bdd05b97187b8859dc"
       },
       "certified_identity": {
         "domoticz_key": "tahomaIO",
-        "plugin_py_sha256": "77abd8864c0d970b82fb1cf9b814cfbe0efe66b2d6e60b1aa0074f6f3add7e1f"
+        "plugin_py_sha256": "cbb611dc24b92930e12d51aab8a8a7204f4380f5f6c55fb3260692ac8b9ddf68"
       },
-      "commit": "606dcedecb3b69ef4ebd7c2d239cfde12e8706db",
+      "commit": "18a04a15d8840f056dd134bdd05b97187b8859dc",
       "package_id": "Somfy",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_somfy:5.5.1",
-      "released_at": "2026-11-01T16:31:16Z",
+      "release_id": "github:madpatrick/domoticz_somfy:5.5.4",
+      "released_at": "2026-12-13T14:46:19Z",
       "repository_identity": "github.com/madpatrick/domoticz_somfy",
-      "revision": 8,
+      "revision": 9,
       "supersedes": [
         "github:madpatrick/domoticz_somfy:5.3.1",
         "github:madpatrick/domoticz_somfy:5.3.2",
@@ -1601,10 +1609,11 @@
         "github:madpatrick/domoticz_somfy:5.4.1",
         "github:madpatrick/domoticz_somfy:5.4.4",
         "github:madpatrick/domoticz_somfy:5.4.7",
-        "github:madpatrick/domoticz_somfy:5.4.9"
+        "github:madpatrick/domoticz_somfy:5.4.9",
+        "github:madpatrick/domoticz_somfy:5.5.1"
       ],
-      "tag": "5.5.1",
-      "version": "5.5.1"
+      "tag": "5.5.4",
+      "version": "5.5.4"
     },
     {
       "artifact": {
@@ -1644,32 +1653,33 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_toon-93437ba",
-        "sha256": "62d384557e440577996fb42c090018fc67b9f11819e335ea2791bb75da6e2d3f",
-        "size": 39481,
+        "root_prefix": "MadPatrick-domoticz_toon-aa96d52",
+        "sha256": "c3fa20dbeb301567165ac62ddb61fad7b28994a4ec0f343970ee484fcbdf4115",
+        "size": 56274,
         "source_path": ".",
-        "tree_sha256": "009b0b7060feacea0c2e7b057b9670eda39e31ffdea077d0af00fa28996eecb8",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_toon/zipball/93437bad608a936e21d0556b42096c95c0286068"
+        "tree_sha256": "a1aadb4a3c684ce0e3c980943b50d1c7326c3ced48f431e4b2184a0dd3c874c6",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_toon/zipball/aa96d52014a78bff93e536717c9f94411e2bf76b"
       },
       "certified_identity": {
         "domoticz_key": "RootedToonPlug",
-        "plugin_py_sha256": "b41d90f202d25d5a4ae980acd757f33227ece4084939d741a0e04f2c975590d9"
+        "plugin_py_sha256": "ac7b93a35b3d86793772d0c82c63bf8c5d1294cf1d7a736588ab5f2980d04178"
       },
-      "commit": "93437bad608a936e21d0556b42096c95c0286068",
+      "commit": "aa96d52014a78bff93e536717c9f94411e2bf76b",
       "package_id": "Toon_Thermostat",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_toon:2.10.0",
-      "released_at": "2026-11-01T18:41:16Z",
+      "release_id": "github:madpatrick/domoticz_toon:2.12.0",
+      "released_at": "2026-12-13T14:47:16Z",
       "repository_identity": "github.com/madpatrick/domoticz_toon",
-      "revision": 5,
+      "revision": 6,
       "supersedes": [
         "github:madpatrick/domoticz_toon:2.8.0",
         "github:madpatrick/domoticz_toon:2.8.5",
         "github:madpatrick/domoticz_toon:2.8.7",
-        "github:madpatrick/domoticz_toon:2.9.3"
+        "github:madpatrick/domoticz_toon:2.9.3",
+        "github:madpatrick/domoticz_toon:2.10.0"
       ],
-      "tag": "2.10.0",
-      "version": "2.10.0"
+      "tag": "2.12.0",
+      "version": "2.12.0"
     },
     {
       "artifact": {
@@ -1679,31 +1689,32 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "MadPatrick-domoticz_weatherinfo-a7f4dda",
-        "sha256": "7a09d3cdb62b15b1db667d46cf6342df24bae5737911c33fd150b0b6d8db56c3",
-        "size": 22964,
+        "root_prefix": "MadPatrick-domoticz_weatherinfo-4283923",
+        "sha256": "abae9c79e8fc197722ba628a3688b84fcf3f0e1e8fa44b919ebf18f153e3013d",
+        "size": 34192,
         "source_path": ".",
-        "tree_sha256": "9f309f4644410efbe4f3774b336f44bda7bcce1bf8c290ed445a5fe6662ab1d7",
-        "url": "https://api.github.com/repos/madpatrick/domoticz_weatherinfo/zipball/a7f4ddaeb0a9de9e4c54865f321e7bc98d04019a"
+        "tree_sha256": "85370f7626efb79c2cd5af33839118eebf72efcb5d2d88ce976f843762db73bf",
+        "url": "https://api.github.com/repos/madpatrick/domoticz_weatherinfo/zipball/428392319ca57a31882dbdb922a91874d660a148"
       },
       "certified_identity": {
         "domoticz_key": "WeatherInfo",
-        "plugin_py_sha256": "1054dc9e49016f215360a1eab9e9fde025ee54ee8d17fe5706dd53b5043df67b"
+        "plugin_py_sha256": "105a45cef7837119454069be05ea7d4b15cb3c686b1a751536b8418327fba86b"
       },
-      "commit": "a7f4ddaeb0a9de9e4c54865f321e7bc98d04019a",
+      "commit": "428392319ca57a31882dbdb922a91874d660a148",
       "package_id": "WeatherInfo",
       "provider": "github",
-      "release_id": "github:madpatrick/domoticz_weatherinfo:1.3.2",
-      "released_at": "2026-09-20T19:35:20Z",
+      "release_id": "github:madpatrick/domoticz_weatherinfo:1.4.1",
+      "released_at": "2026-12-13T14:48:44Z",
       "repository_identity": "github.com/madpatrick/domoticz_weatherinfo",
-      "revision": 4,
+      "revision": 5,
       "supersedes": [
         "github:madpatrick/domoticz_weatherinfo:1.2.1",
         "github:madpatrick/domoticz_weatherinfo:1.2.2",
-        "github:madpatrick/domoticz_weatherinfo:1.3.1"
+        "github:madpatrick/domoticz_weatherinfo:1.3.1",
+        "github:madpatrick/domoticz_weatherinfo:1.3.2"
       ],
-      "tag": "1.3.2",
-      "version": "1.3.2"
+      "tag": "1.4.1",
+      "version": "1.4.1"
     },
     {
       "artifact": {
@@ -2425,7 +2436,7 @@
     }
   ],
   "schema_version": 2,
-  "sequence": 35,
+  "sequence": 36,
   "tombstones": [
     {
       "last_revision": 1,
