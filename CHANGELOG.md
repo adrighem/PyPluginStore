@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.32.7](https://github.com/adrighem/PyPluginStore/compare/v2.32.6...v2.32.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **registry:** add Domoticz-Solplanet, ithowifi-domoticz-integration ([#238](https://github.com/adrighem/PyPluginStore/issues/238)) ([7aac05e](https://github.com/adrighem/PyPluginStore/commit/7aac05e0e3a5f141fd52b216b2dc0f02772f42f1))
+
 ## [2.32.6](https://github.com/adrighem/PyPluginStore/compare/v2.32.5...v2.32.6) (2026-12-10)
 
 
