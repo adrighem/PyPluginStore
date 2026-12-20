@@ -15754,6 +15754,14 @@ class GitInstallUpdateStrategy:
             Domoticz.Log("Plugin:" + entry.description + " excluded by Exclusion file (exclusion.txt). Skipping!!!")
             return True, "Excluded by exception list"
 
+        if not is_self_update and not is_git_checkout(plugin_dir):
+            message = (
+                "Plugin folder is not a Git checkout, so it cannot be "
+                "updated with Git. Reinstall the plugin to manage it again."
+            )
+            Domoticz.Error(plugin_key + ": " + message)
+            return False, message
+
         if self.plugin.installed_registry_mismatch(plugin_key, plugin_dir):
             self.plugin.update_status[plugin_key] = "mismatch"
             return False, "Installed Git checkout does not match the configured registry entry. Add a matching registry_local.json override before updating."
@@ -17390,6 +17398,13 @@ class ReleaseManagementCoordinator:
     OPERATIONS = {"install", "update", "status"}
     INSTALLED_MODES = {"absent", "git", "release"}
     TRIGGERS = {"manual", "automatic"}
+    BLOCKED_REASON_MESSAGES = {
+        "release_install_prefers_git": (
+            "This plugin is installed from a release, but its registry "
+            "entry now prefers Git. Remove and reinstall the plugin to use "
+            "Git."
+        ),
+    }
 
     def __init__(
         self,
@@ -17871,6 +17886,10 @@ class ReleaseManagementCoordinator:
             )
 
         policy = entry.delivery
+        if channel_preference == "keep_git" and installed_mode == "release":
+            # Files on disk win: a stale Git choice never runs Git commands
+            # in a release folder.
+            channel_preference = None
         if channel_preference == "keep_git":
             if not policy.git_supported:
                 return self._decision(
@@ -17897,6 +17916,13 @@ class ReleaseManagementCoordinator:
             unavailable_reason = "release_entry_missing"
 
         if policy.preferred == "git" and channel_preference != "release":
+            if installed_mode == "release":
+                return self._decision(
+                    "blocked",
+                    "git_channel_preferred",
+                    reason="release_install_prefers_git",
+                    trigger=trigger,
+                )
             return self._git_decision(
                 operation,
                 installed_mode,
@@ -17992,7 +18018,10 @@ class ReleaseManagementCoordinator:
         if decision.route == "none":
             return True, decision.reason or "Plugin is current."
         if decision.route in {"blocked", "confirmation_required"}:
-            return False, decision.reason or decision.status
+            return False, self.BLOCKED_REASON_MESSAGES.get(
+                decision.reason,
+                decision.reason or decision.status,
+            )
         raise ValueError("Release management decision route is unsupported.")
 
     def _runtime_decision(self, entry, operation, trigger):
@@ -22348,6 +22377,9 @@ class BasePlugin:
                         + str(len(finalized_transactions))
                         + " release transaction(s) during startup."
                     )
+                self.converge_release_channel_preferences(
+                    finalized_transactions
+                )
             except Exception as error:
                 Domoticz.Error(
                     "Release transaction startup recovery failed: "
@@ -22974,6 +23006,31 @@ class BasePlugin:
                 "restart."
             )
         return ""
+
+    def converge_release_channel_preferences(self, transactions):
+        """Replace a stale keep_git choice once a release survived restart."""
+        for transaction in transactions:
+            if transaction.phase != "release_managed":
+                continue
+            try:
+                metadata = self.install_metadata_service.read(
+                    transaction.paths.live_code
+                )
+                identity = getattr(metadata, "repository_identity", "")
+                stale = bool(identity) and (
+                    self.channel_preference_service.get(identity)
+                    == "keep_git"
+                )
+            except (OSError, ValueError) as error:
+                Domoticz.Error(
+                    "Release channel preference could not be checked for "
+                    + transaction.plugin_key
+                    + ": "
+                    + str(error)
+                )
+                continue
+            if stale:
+                self._persist_channel_after_activation(identity, "release")
 
     def _release_operation_transaction(
         self,

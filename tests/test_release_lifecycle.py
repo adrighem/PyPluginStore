@@ -547,3 +547,51 @@ def test_release_update_api_refuses_local_code_without_a_challenge(
     assert "challenge" not in response
     assert "never carried" in response["message"]
     assert executed == []
+
+
+@pytest.mark.parametrize(
+    ("tamper", "expected_phase", "expected_preference"),
+    [
+        (False, "release_managed", "release"),
+        (True, "rolled_back", "keep_git"),
+    ],
+)
+def test_on_start_replaces_stale_keep_git_once_release_survives_restart(
+    plugin_core_module,
+    tmp_path,
+    monkeypatch,
+    tamper,
+    expected_phase,
+    expected_preference,
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module,
+        tmp_path,
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    manager.activate(transaction.operation_id)
+    if tamper:
+        (Path(transaction.paths.live_code) / "plugin.py").write_text(
+            "# tampered\n",
+            encoding="utf-8",
+        )
+    plugin = manager.plugin
+    plugin.channel_preference_service.set(REPOSITORY_IDENTITY, "keep_git")
+    plugin_core_module.Devices = {}
+    monkeypatch.setattr(
+        plugin_core_module.Domoticz,
+        "Device",
+        FakeDevice,
+        raising=False,
+    )
+    monkeypatch.setattr(plugin, "fetch_registry", lambda: None)
+    monkeypatch.setattr(plugin, "processPendingOperations", lambda: None)
+
+    plugin.onStart()
+
+    assert manager.load_transaction(transaction.operation_id).phase == (
+        expected_phase
+    )
+    assert plugin.channel_preference_service.get(REPOSITORY_IDENTITY) == (
+        expected_preference
+    )
