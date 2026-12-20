@@ -1,7 +1,7 @@
 {
-  "expires_at": "2026-12-29T18:43:59Z",
-  "generated_at": "2026-12-13T18:43:59Z",
-  "registry_sha256": "5f9a1a4fb171904993e1723e562d9ac142f6e0f4496ff087cf2fe884eea4ee10",
+  "expires_at": "2027-01-05T09:58:02Z",
+  "generated_at": "2026-12-20T09:58:02Z",
+  "registry_sha256": "fcdc073cfb30016fd020209fc269cda8a0b0dd3de192500232cc495fc80f7969",
   "releases": [
     {
       "artifact": {
@@ -105,27 +105,29 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "blooesky-Domoticz-AirQualityEurope-7494d7e",
-        "sha256": "3ca8665b53fe66b7529e9fde5f7421b63d97d21f1db26f32bbe21637769fa8f6",
-        "size": 11925,
+        "root_prefix": "blooesky-Domoticz-AirQualityEurope-e6868ed",
+        "sha256": "77f9b08b530b67cab919260a77c303b7331f432eda29e8b78eccad6bddd51efe",
+        "size": 12695,
         "source_path": ".",
-        "tree_sha256": "254cfe2e06b2ecaf7ecbea922f7ec9a1dec64d05e4c9ba3d5b0d147905f45c81",
-        "url": "https://api.github.com/repos/blooesky/domoticz-airqualityeurope/zipball/7494d7ed138bed9d5487fc1befbd841e31f4ff54"
+        "tree_sha256": "c8c8193e1083bcb3e31018496e6a7d9c782b67b26b8fac9a52f287dcf372c504",
+        "url": "https://api.github.com/repos/blooesky/domoticz-airqualityeurope/zipball/e6868ed4d9ee4fef960ed1b83c1c14db891517cf"
       },
       "certified_identity": {
         "domoticz_key": "AirQualityEurope",
-        "plugin_py_sha256": "4e34126c231431a556eeaeb83be16107d8a4d51d20f53da5f307262e51d87e5c"
+        "plugin_py_sha256": "656dc320bb2928c5a8faf495b91b95bce7113526f40d08728c0686ee3824282b"
       },
-      "commit": "7494d7ed138bed9d5487fc1befbd841e31f4ff54",
+      "commit": "e6868ed4d9ee4fef960ed1b83c1c14db891517cf",
       "package_id": "Domoticz-AirQualityEurope",
       "provider": "github",
-      "release_id": "github:blooesky/domoticz-airqualityeurope:v1.0.0",
-      "released_at": "2026-12-08T09:21:27Z",
+      "release_id": "github:blooesky/domoticz-airqualityeurope:v1.0.3",
+      "released_at": "2026-12-14T14:39:22Z",
       "repository_identity": "github.com/blooesky/domoticz-airqualityeurope",
-      "revision": 1,
-      "supersedes": [],
-      "tag": "v1.0.0",
-      "version": "1.0.0"
+      "revision": 2,
+      "supersedes": [
+        "github:blooesky/domoticz-airqualityeurope:v1.0.0"
+      ],
+      "tag": "v1.0.3",
+      "version": "1.0.3"
     },
     {
       "artifact": {
@@ -409,6 +411,36 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
+        "root_prefix": "blooesky-Domoticz-LightGroups-0cb295f",
+        "sha256": "44bf6b45b9ebda22ccb45cbddcf1d547049b56bc1b42118194b368a63b1d6363",
+        "size": 11297,
+        "source_path": ".",
+        "tree_sha256": "3fdd86982d5927a033b518cd4beaff35d0fa479cdcd6566f56c30499ac7b492b",
+        "url": "https://api.github.com/repos/blooesky/domoticz-lightgroups/zipball/0cb295f5d7d58b86a8636b769b0e975ce25975ac"
+      },
+      "certified_identity": {
+        "domoticz_key": "4DLightGroups",
+        "plugin_py_sha256": "65af5ad049afb268722259803e038f23bc36fb9038255ed707402bc424a4cb90"
+      },
+      "commit": "0cb295f5d7d58b86a8636b769b0e975ce25975ac",
+      "package_id": "Domoticz-LightGroups",
+      "provider": "github",
+      "release_id": "github:blooesky/domoticz-lightgroups:v1.1.1",
+      "released_at": "2026-12-16T15:08:57Z",
+      "repository_identity": "github.com/blooesky/domoticz-lightgroups",
+      "revision": 1,
+      "supersedes": [],
+      "tag": "v1.1.1",
+      "version": "1.1.1"
+    },
+    {
+      "artifact": {
+        "kind": "source_zip",
+        "migration": {
+          "evidence": "commit_source_archive",
+          "mode": "automatic"
+        },
+        "provenance": "forge_source_archive",
         "root_prefix": "janreimen-Domoticz-MeteoAlarmEU-Atom-987ca2c",
         "sha256": "448d773f212e4f96439a1c01d81bb2343f1d534a4d64f6cfc830595a3c09d34b",
         "size": 261149,
@@ -472,24 +504,24 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "janreimen-Domoticz-MySkodaAPI-9e6a65b",
-        "sha256": "674632fb56fcd60062fda1013d8d27088a9ba552d9c0176eb477455c8ee8563a",
-        "size": 95592,
+        "root_prefix": "janreimen-Domoticz-MySkodaAPI-bb23d20",
+        "sha256": "c70639120255a30d4043b61ce19d67f66713a98674fe521b2255a70beb346b26",
+        "size": 102109,
         "source_path": ".",
-        "tree_sha256": "a2657327549ad9d57d6523d7d095818ea331a0d126682b6a71b2c5d92ed83f54",
-        "url": "https://api.github.com/repos/janreimen/domoticz-myskodaapi/zipball/9e6a65b63909600a6de5f950f2ea35fdde5c21c6"
+        "tree_sha256": "838aedc70758514d33a54d7304d229d878dd594d9aaf9bef980064715e2c77b5",
+        "url": "https://api.github.com/repos/janreimen/domoticz-myskodaapi/zipball/bb23d207668411fe315d35bf82cf4c48f7922442"
       },
       "certified_identity": {
         "domoticz_key": "MySkodaAPI",
-        "plugin_py_sha256": "9491fa9a70e6f36e3347826806f2325addb7b4ef7010bf2a369d739c976fc73c"
+        "plugin_py_sha256": "7557ba501ee40000dd4cd9ee9a2870c2f06934e5a06bd7db4633c79226f54871"
       },
-      "commit": "9e6a65b63909600a6de5f950f2ea35fdde5c21c6",
+      "commit": "bb23d207668411fe315d35bf82cf4c48f7922442",
       "package_id": "Domoticz-MySkodaAPI",
       "provider": "github",
-      "release_id": "github:janreimen/domoticz-myskodaapi:v0.4.4.5",
-      "released_at": "2026-12-06T16:13:20Z",
+      "release_id": "github:janreimen/domoticz-myskodaapi:v0.4.5.0",
+      "released_at": "2026-12-15T06:20:36Z",
       "repository_identity": "github.com/janreimen/domoticz-myskodaapi",
-      "revision": 8,
+      "revision": 9,
       "supersedes": [
         "github:janreimen/domoticz-myskodaapi:v0.4.1",
         "github:janreimen/domoticz-myskodaapi:v0.4.2",
@@ -497,10 +529,11 @@
         "github:janreimen/domoticz-myskodaapi:v0.4.3.2",
         "github:janreimen/domoticz-myskodaapi:v0.4.4.1",
         "github:janreimen/domoticz-myskodaapi:v0.4.4.2",
-        "github:janreimen/domoticz-myskodaapi:v0.4.4.3"
+        "github:janreimen/domoticz-myskodaapi:v0.4.4.3",
+        "github:janreimen/domoticz-myskodaapi:v0.4.4.5"
       ],
-      "tag": "v0.4.4.5",
-      "version": "0.4.4.5"
+      "tag": "v0.4.5.0",
+      "version": "0.4.5.0"
     },
     {
       "artifact": {
@@ -2158,31 +2191,32 @@
           "mode": "automatic"
         },
         "provenance": "forge_source_archive",
-        "root_prefix": "rleunk-easee-domoticz-3fe1cf3",
-        "sha256": "ead82e7430f6832607d0364275f34b26221e07d028aed73240b03b4f60365d65",
-        "size": 684940,
+        "root_prefix": "rleunk-easee-domoticz-125bd73",
+        "sha256": "27c3aa909b5094bfb506c4c67306529729e2fe77cb3f696aa6634709e5673d13",
+        "size": 689049,
         "source_path": ".",
-        "tree_sha256": "2e3df90e23c6b307b8e73c75d7f54054eec1171e79cbced3879555d56d8f78a3",
-        "url": "https://api.github.com/repos/rleunk/easee-domoticz/zipball/3fe1cf3576ac506e56eb398d3c3c56e6e3d6ffdd"
+        "tree_sha256": "30ec0fea7f53c76409bbbb8eab54ebe6798937c727c27ae9718b3618c1feef08",
+        "url": "https://api.github.com/repos/rleunk/easee-domoticz/zipball/125bd73d6d2104742d0591cad24a980af52d9dcb"
       },
       "certified_identity": {
         "domoticz_key": "EaseeCloudAutoDiscoveryV1000",
-        "plugin_py_sha256": "eaad1d569815a7629a398f70883895b5e82a5993c683a445ee722b2fef84d7fa"
+        "plugin_py_sha256": "d09bc9f59214399aee137390c1b79ee502f07c90548324646309e41b3e6064b4"
       },
-      "commit": "3fe1cf3576ac506e56eb398d3c3c56e6e3d6ffdd",
+      "commit": "125bd73d6d2104742d0591cad24a980af52d9dcb",
       "package_id": "easee-domoticz",
       "provider": "github",
-      "release_id": "github:rleunk/easee-domoticz:v1.1.10",
-      "released_at": "2026-11-29T16:35:00Z",
+      "release_id": "github:rleunk/easee-domoticz:v1.1.11",
+      "released_at": "2026-12-17T17:30:11Z",
       "repository_identity": "github.com/rleunk/easee-domoticz",
-      "revision": 4,
+      "revision": 5,
       "supersedes": [
         "github:rleunk/easee-domoticz:v1.1.5",
         "github:rleunk/easee-domoticz:v1.1.6",
-        "github:rleunk/easee-domoticz:v1.1.7"
+        "github:rleunk/easee-domoticz:v1.1.7",
+        "github:rleunk/easee-domoticz:v1.1.10"
       ],
-      "tag": "v1.1.10",
-      "version": "1.1.10"
+      "tag": "v1.1.11",
+      "version": "1.1.11"
     },
     {
       "artifact": {
@@ -2436,7 +2470,7 @@
     }
   ],
   "schema_version": 2,
-  "sequence": 36,
+  "sequence": 37,
   "tombstones": [
     {
       "last_revision": 1,

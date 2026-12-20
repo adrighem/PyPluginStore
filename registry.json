@@ -852,6 +852,28 @@
       }
     },
     {
+      "package_id": "Domoticz-Fronius-Extended",
+      "domoticz_key": "FroniusHttp",
+      "description": "Extended Domoticz Python plugin for Fronius solar inverters using the local Solar API, with P1 Smart Meter support, multi-inverter integration and cloud-independent energy monitoring.",
+      "repository": {
+        "url": "https://github.com/szelessavalapitvany/Domoticz-Fronius-Extended",
+        "branch": "main"
+      },
+      "platforms": [],
+      "delivery": {
+        "preferred": "release_if_indexed",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      }
+    },
+    {
       "package_id": "Domoticz-GPIO-Debian-13",
       "domoticz_key": "DomoticzRPIGPIO",
       "description": "Plugin for control relay on GPIO PINs on RPI with domoticz",
@@ -1048,6 +1070,29 @@
       }
     },
     {
+      "package_id": "Domoticz-Huawei-Inverter-Extended",
+      "domoticz_key": "Huawei_inverter_extended",
+      "description": "Extended Huawei SUN2000 inverter plugin for Domoticz via local Modbus TCP, with optional P1 smart meter integration, energy balance calculations and multilingual support.",
+      "repository": {
+        "url": "https://github.com/szelessavalapitvany/Domoticz-Huawei-Inverter-Extended",
+        "branch": "main"
+      },
+      "platforms": [],
+      "delivery": {
+        "preferred": "release_if_indexed",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      },
+      "requires_python": ">=3.11"
+    },
+    {
       "package_id": "Domoticz-Husqvarna-Automower-plugin",
       "domoticz_key": "Husqvarna",
       "description": "Domoticz plugin for Husqvarna automowers.",
@@ -1197,6 +1242,30 @@
       "repository": {
         "url": "https://github.com/janreimen/Domoticz-LUAlert",
         "branch": "master"
+      },
+      "platforms": [
+        "linux"
+      ],
+      "delivery": {
+        "preferred": "release",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      }
+    },
+    {
+      "package_id": "Domoticz-LightGroups",
+      "domoticz_key": "4DLightGroups",
+      "description": "Domoticz Python plugin for grouping multiple lights into a single virtual device with ON/OFF control, brightness, RGB, RGBW, RGBWW, color temperature and customizable presets.",
+      "repository": {
+        "url": "https://github.com/blooesky/Domoticz-LightGroups",
+        "branch": "main"
       },
       "platforms": [
         "linux"
@@ -2682,6 +2751,31 @@
           "mutable_paths": []
         }
       }
+    },
+    {
+      "package_id": "Domoticz_RuckusPresence",
+      "domoticz_key": "RuckusPresence",
+      "description": "Ruckus Unleashed Wi-Fi presence detection plugin for Domoticz",
+      "repository": {
+        "url": "https://github.com/stephanvdplas/Domoticz_RuckusPresence",
+        "branch": "main"
+      },
+      "platforms": [
+        "windows"
+      ],
+      "delivery": {
+        "preferred": "release_if_indexed",
+        "git_supported": true,
+        "release": {
+          "provider": "github",
+          "channel": "stable",
+          "tag_pattern": "^v?[0-9]+(?:\\.[0-9]+){1,3}$",
+          "artifact": "source_zip",
+          "source_path": ".",
+          "mutable_paths": []
+        }
+      },
+      "requires_python": ">=3.9"
     },
     {
       "package_id": "Domoticz_WT53R_Rain_Tank_Sensor",
