@@ -147,7 +147,7 @@ The public registry format supports the following fields within the `packages` a
 | `delivery.release.tag_pattern` | String | No | Regex matching eligible stable tag names. Defaults to `^v?[0-9]+(?:\.[0-9]+){1,3}$`. |
 | `delivery.release.artifact` | String | No | Asset to download. Supported: `"source_zip"`, `"attached_zip"`, `"manifest_zip"`. |
 | `delivery.release.source_path` | String | No | Directory path within the extracted ZIP containing `plugin.py` (defaults to `"."`). |
-| `delivery.release.mutable_paths` | Array | No | String list of relative file/folder paths to preserve across updates (e.g. state databases, local files). |
+| `delivery.release.mutable_paths` | Array | No | Relative non-code file/folder paths that ship in the release but may be changed on the host (e.g. a packaged default config); the local version replaces the packaged one on update. Files the plugin creates itself (config, caches, tokens) are carried automatically and need no entry. |
 | `delivery.release.allowed_origins` | Array | No | List of allowed domain origins for remote ZIP downloads (used only by `"generic"` provider). |
 | `delivery.release.api_base` | String | No | Custom API base URL for self-hosted instances (Gitea/Forgejo). |
 | `delivery.release.web_base` | String | No | Custom web URL base for self-hosted instances (Gitea/Forgejo). |
