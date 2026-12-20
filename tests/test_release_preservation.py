@@ -1095,3 +1095,102 @@ def test_preservation_rejects_unknown_operation(plugin_core_module, tmp_path):
             operation="in_place_patch",
         ),
     )
+
+
+def make_classifier(plugin_core_module, artifact_files, preserved_files=None):
+    return plugin_core_module.ReleaseLocalPathClassifier(
+        artifact_files,
+        preserved_files or {},
+    )
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    ["plugin.py", "lib/Helper.PY", "native/LIB.So", "tools/Run.Ps1"],
+)
+def test_local_path_classifier_folds_executable_suffix_case(
+    plugin_core_module, relative_path
+):
+    classifier = make_classifier(plugin_core_module, {})
+
+    assert classifier.is_code(relative_path)
+    assert classifier.classify(relative_path, sha256(b"x")) == "local_code"
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    ["config.txt", "gc_cache_1.json", "token.PY.txt", "py", "data/.py.bak"],
+)
+def test_local_path_classifier_treats_non_code_suffix_as_local_data(
+    plugin_core_module, relative_path
+):
+    classifier = make_classifier(plugin_core_module, {})
+
+    assert not classifier.is_code(relative_path)
+    assert classifier.classify(relative_path, sha256(b"x")) == "local_data"
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "ignored"),
+    [
+        ("__pycache__/plugin.cpython-313.pyc", True),
+        ("lib/__PYCACHE__/helper.pyc", True),
+        (".mypy_cache/3.13/cache.json", True),
+        ("lib/helper.pyc", False),
+        ("pycache/notes.txt", False),
+    ],
+)
+def test_local_path_classifier_ignores_only_disposable_cache_directories(
+    plugin_core_module, relative_path, ignored
+):
+    assert (
+        plugin_core_module.ReleaseLocalPathClassifier.is_ignored(relative_path)
+        is ignored
+    )
+
+
+def test_local_path_classifier_detects_artifact_and_modified_artifact(
+    plugin_core_module,
+):
+    classifier = make_classifier(
+        plugin_core_module,
+        {
+            "plugin.py": sha256(OLD_PLUGIN),
+            "README.md": sha256(b"Old release\n"),
+        },
+    )
+
+    assert classifier.classify("plugin.py", sha256(OLD_PLUGIN)) == "artifact"
+    assert classifier.classify("README.md", sha256(b"Old release\n")) == (
+        "artifact"
+    )
+    assert classifier.classify("plugin.py", sha256(NEW_PLUGIN)) == (
+        "modified_artifact"
+    )
+    assert classifier.classify("README.md", sha256(b"edited\n")) == (
+        "modified_artifact"
+    )
+
+
+def test_local_path_classifier_keeps_carried_data_local_even_over_packaged_path(
+    plugin_core_module,
+):
+    classifier = make_classifier(
+        plugin_core_module,
+        {
+            "config/settings.json": sha256(OLD_DEFAULT),
+            "plugin.py": sha256(OLD_PLUGIN),
+        },
+        {
+            "config/settings.json": sha256(LOCAL_SETTINGS),
+            "plugin.py": sha256(NEW_PLUGIN),
+        },
+    )
+
+    assert classifier.classify(
+        "config/settings.json",
+        sha256(b"rewritten at runtime\n"),
+    ) == "local_data"
+    assert classifier.classify("plugin.py", sha256(b"tampered")) == (
+        "modified_artifact"
+    )

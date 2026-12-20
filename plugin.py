@@ -7437,6 +7437,75 @@ RELEASE_VOLATILE_CACHE_DIRECTORIES = frozenset(
 )
 
 
+class ReleaseLocalPathClassifier:
+    """Classify files in an installed plugin tree against its release record.
+
+    ``artifact`` files still hold their packaged bytes and
+    ``modified_artifact`` files are packaged paths whose bytes changed.
+    Every other file is local to this host: ``local_code`` when its suffix
+    names something Python or the host can execute, otherwise
+    ``local_data`` that the plugin owns, such as configuration, caches and
+    tokens. Data carried over by an earlier update stays ``local_data``
+    even when it shadows a packaged path.
+    """
+
+    ARTIFACT = "artifact"
+    MODIFIED_ARTIFACT = "modified_artifact"
+    LOCAL_CODE = "local_code"
+    LOCAL_DATA = "local_data"
+    EXECUTABLE_SUFFIXES = frozenset(
+        {
+            ".bat",
+            ".cmd",
+            ".com",
+            ".dll",
+            ".dylib",
+            ".exe",
+            ".pyd",
+            ".py",
+            ".pyc",
+            ".pyo",
+            ".ps1",
+            ".sh",
+            ".so",
+        }
+    )
+
+    def __init__(
+        self,
+        artifact_files: Mapping,
+        preserved_files: Mapping,
+    ) -> None:
+        self.artifact_files = dict(artifact_files)
+        self.preserved_files = dict(preserved_files)
+
+    @classmethod
+    def is_code(cls, path: str) -> bool:
+        """Return whether a relative path names executable code."""
+        suffix = os.path.splitext(path.rsplit("/", 1)[-1])[1].casefold()
+        return suffix in cls.EXECUTABLE_SUFFIXES
+
+    @staticmethod
+    def is_ignored(path: str) -> bool:
+        """Return whether a path lies inside a disposable cache directory."""
+        return any(
+            part.casefold() in RELEASE_VOLATILE_CACHE_DIRECTORIES
+            for part in path.split("/")
+        )
+
+    def classify(self, path: str, sha256: str) -> str:
+        """Return the class of one regular file given its current digest."""
+        packaged_sha256 = self.artifact_files.get(path)
+        if packaged_sha256 is not None and sha256 == packaged_sha256:
+            return self.ARTIFACT
+        code = self.is_code(path)
+        if not code and path in self.preserved_files:
+            return self.LOCAL_DATA
+        if packaged_sha256 is not None:
+            return self.MODIFIED_ARTIFACT
+        return self.LOCAL_CODE if code else self.LOCAL_DATA
+
+
 class ReleasePreservationService:
     """Inventory and overlay only reviewed, non-executable local data."""
 
@@ -7448,21 +7517,7 @@ class ReleasePreservationService:
     }
     TRIGGERS = {"automatic", "manual"}
     CACHE_DIRECTORIES = RELEASE_VOLATILE_CACHE_DIRECTORIES
-    EXECUTABLE_SUFFIXES = {
-        ".bat",
-        ".cmd",
-        ".com",
-        ".dll",
-        ".dylib",
-        ".exe",
-        ".pyd",
-        ".py",
-        ".pyc",
-        ".pyo",
-        ".ps1",
-        ".sh",
-        ".so",
-    }
+    EXECUTABLE_SUFFIXES = ReleaseLocalPathClassifier.EXECUTABLE_SUFFIXES
     WINDOWS_FORBIDDEN_CHARACTERS = '<>"|?*'
     CHUNK_SIZE = 64 * 1024
 
@@ -7505,8 +7560,7 @@ class ReleasePreservationService:
         )
 
     def _is_executable_path(self, path):
-        suffix = os.path.splitext(path.rsplit("/", 1)[-1])[1].casefold()
-        return suffix in self.EXECUTABLE_SUFFIXES
+        return ReleaseLocalPathClassifier.is_code(path)
 
     def _portable_path(self, value, *, policy=False):
         raw_value = str(value)
@@ -7610,7 +7664,7 @@ class ReleasePreservationService:
             ".pypluginstore.json.tmp",
         }:
             return True
-        return any(part in self.CACHE_DIRECTORIES for part in folded)
+        return ReleaseLocalPathClassifier.is_ignored(relative_path)
 
     def _ignored_leaves(self, path, relative_path):
         try:
