@@ -397,3 +397,153 @@ def test_use_release_unavailable_does_not_clear_git_preference_or_touch_checkout
     )
     assert (plugin_dir / "plugin.py").read_bytes() == before
     assert (plugin_dir / ".git").is_dir()
+
+
+def installed_release_update_plugin(plugin_core_module, tmp_path, monkeypatch):
+    """Install v2 as a managed release and offer v3 through the API."""
+    from test_release_management import release_descriptor
+
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module,
+        tmp_path,
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    manager.activate(transaction.operation_id)
+    manager.mark_release_managed(transaction.operation_id)
+    plugin = manager.plugin
+    entry = configure_registry_entry(plugin_core_module, plugin)
+    live_code = Path(transaction.paths.live_code)
+    installed = plugin.install_metadata_service.read(live_code)
+    target = release_descriptor(
+        plugin_core_module,
+        revision=3,
+        release_id="github:owner/example-plugin:v3.0.0",
+        supersedes=[installed.release_id],
+        version="3.0.0",
+        tag="v3.0.0",
+        commit=THIRD_COMMIT,
+        tree_sha256=THIRD_TREE,
+    )
+
+    def context(entry_argument, *, operation, trigger):
+        assert entry_argument.key == entry.key
+        return {
+            "installed_mode": "release",
+            "release": target,
+            "tombstone": None,
+            "metadata_authorized": True,
+            "metadata_reason": "",
+            "installed_release": installed,
+            "channel_preference": None,
+            "downgrade_confirmed": False,
+            "release_was_activated": True,
+            "git_status": "unknown",
+            "runtime_observation_state": "",
+            "runtime_observation_message": "",
+            "index_sequence": 42,
+        }
+
+    monkeypatch.setattr(plugin, "getReleaseManagementContext", context)
+    strategy = plugin.install_update_strategy.release_strategy
+    executed = []
+
+    def execute(entry_argument, release, trigger, operation, **arguments):
+        executed.append((operation, trigger, arguments))
+        return True, "Release 3.0.0 staged successfully; restart required."
+
+    monkeypatch.setattr(strategy, "_execute", execute)
+    return plugin, strategy, live_code, executed
+
+
+def test_release_update_api_carries_plugin_data_without_a_challenge(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, _strategy, live_code, executed = installed_release_update_plugin(
+        plugin_core_module,
+        tmp_path,
+        monkeypatch,
+    )
+    (live_code / "config.txt").write_text("zipcode = 1\n", encoding="utf-8")
+    (live_code / "gc_cache_7.json").write_text("{}\n", encoding="utf-8")
+
+    response = call_action(plugin, monkeypatch, "update")
+
+    assert response["status"] == "success", response
+    assert response["restart_pending"] is True
+    assert [(item[0], item[1]) for item in executed] == [
+        ("release_update", "manual")
+    ]
+    assert executed[0][2]["approved_inventory_sha256"] is None
+
+
+def test_release_update_api_challenges_changed_packaged_file_once(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, strategy, live_code, executed = installed_release_update_plugin(
+        plugin_core_module,
+        tmp_path,
+        monkeypatch,
+    )
+    (live_code / "marker.txt").write_text("edited here", encoding="utf-8")
+    (live_code / "gc_cache_7.json").write_text("{}\n", encoding="utf-8")
+
+    challenge_response = call_action(plugin, monkeypatch, "update")
+
+    assert challenge_response["status"] == "confirmation_required"
+    challenge = challenge_response["challenge"]
+    assert challenge["kind"] == "release_update"
+    assert "marker.txt" in challenge["message"]
+    assert "gc_cache_7.json" not in challenge["message"]
+    assert executed == []
+
+    (live_code / "gc_cache_7.json").write_text('{"tick": 2}\n', encoding="utf-8")
+    response = call_action(plugin, monkeypatch, "update", challenge["token"])
+
+    assert response["status"] == "success", response
+    expected_digest, _paths = strategy.preflight_update(
+        plugin.get_registry_entry(PLUGIN_KEY)
+    )
+    assert executed[0][2]["approved_inventory_sha256"] == expected_digest
+
+    reused = call_action(plugin, monkeypatch, "update", challenge["token"])
+
+    assert reused["status"] == "error"
+    assert "already used" in reused["message"]
+    assert len(executed) == 1
+
+
+def test_release_update_api_approval_is_bound_to_the_reviewed_bytes(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, _strategy, live_code, executed = installed_release_update_plugin(
+        plugin_core_module,
+        tmp_path,
+        monkeypatch,
+    )
+    (live_code / "marker.txt").write_text("edited here", encoding="utf-8")
+    challenge = call_action(plugin, monkeypatch, "update")["challenge"]
+    (live_code / "marker.txt").write_text("edited again", encoding="utf-8")
+
+    response = call_action(plugin, monkeypatch, "update", challenge["token"])
+
+    assert response["status"] == "error"
+    assert "does not match" in response["message"]
+    assert executed == []
+
+
+def test_release_update_api_refuses_local_code_without_a_challenge(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, _strategy, live_code, executed = installed_release_update_plugin(
+        plugin_core_module,
+        tmp_path,
+        monkeypatch,
+    )
+    (live_code / "helper.py").write_text("# local\n", encoding="utf-8")
+
+    response = call_action(plugin, monkeypatch, "update")
+
+    assert response["status"] == "error"
+    assert "challenge" not in response
+    assert "never carried" in response["message"]
+    assert executed == []

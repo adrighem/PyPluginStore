@@ -16961,6 +16961,36 @@ class ReleaseInstallUpdateStrategy:
             )
         return InstallMetadata.from_document(document)
 
+    def _update_inventory(self, entry, installed_dir, installed_metadata):
+        release_policy = getattr(entry.delivery, "release", None)
+        mutable_paths = list(
+            getattr(release_policy, "mutable_paths", []) or []
+        )
+        return self._preservation().inventory(
+            installed_dir=installed_dir,
+            artifact_files=installed_metadata.artifact_files,
+            preserved_files=installed_metadata.preserved_files,
+            mutable_paths=mutable_paths,
+            operation="release_update",
+            tracked_changes=[],
+            untracked_files=[],
+        )
+
+    def preflight_update(self, entry):
+        """Return ``(inventory_sha256, approval_paths)`` for a manual update.
+
+        Reads the installed release without changing files. Plugin data
+        never needs approval; changed packaged files do, bound to the
+        returned digest. Local code raises ``ReleasePreservationError``.
+        """
+        installed_dir, installed_metadata = self._installed_metadata(entry)
+        scanned = self._update_inventory(
+            entry,
+            installed_dir,
+            installed_metadata,
+        )
+        return scanned.sha256, self._preservation().approval_paths(scanned)
+
     def _apply_update_preservation(
         self,
         entry,
@@ -16972,18 +17002,10 @@ class ReleaseInstallUpdateStrategy:
     ):
         if installed_metadata is None:
             return {}
-        release_policy = getattr(entry.delivery, "release", None)
-        mutable_paths = list(
-            getattr(release_policy, "mutable_paths", []) or []
-        )
-        scanned = self._preservation().inventory(
-            installed_dir=installed_dir,
-            artifact_files=installed_metadata.artifact_files,
-            preserved_files=installed_metadata.preserved_files,
-            mutable_paths=mutable_paths,
-            operation="release_update",
-            tracked_changes=[],
-            untracked_files=[],
+        scanned = self._update_inventory(
+            entry,
+            installed_dir,
+            installed_metadata,
         )
         result = self._preservation().apply_overlay(
             scanned,
@@ -17276,6 +17298,9 @@ class ReleaseInstallUpdateStrategy:
             decision.trigger,
             operation,
             index_sequence=decision.index_sequence,
+            approved_inventory_sha256=(
+                decision.approved_inventory_sha256 or None
+            ),
         )
 
     def install(self, entry, release, trigger):
@@ -17418,6 +17443,7 @@ class ReleaseManagementDecision:
     trigger: str = "manual"
     requires_confirmation: bool = False
     index_sequence: int = 0
+    approved_inventory_sha256: str = ""
 
 
 class ReleaseManagementCoordinator:
@@ -23175,6 +23201,12 @@ class BasePlugin:
             installed_mode = context.get("installed_mode")
             if installed_mode == "absent":
                 raise RuntimeError("Plugin is not installed.")
+            if installed_mode == "release" and action == "update":
+                return self._execute_release_update_action(
+                    entry,
+                    context,
+                    confirmation_token,
+                )
 
             release = context.get("release")
             if (
@@ -23400,6 +23432,79 @@ class BasePlugin:
                 "message": str(error),
                 "restart_pending": False,
             }
+
+    def _execute_release_update_action(
+        self,
+        entry,
+        context,
+        confirmation_token,
+    ):
+        """Update a release install, approving changed packaged files once."""
+        coordinator = self.install_update_strategy
+        decision_context = dict(context)
+        index_sequence = decision_context.pop("index_sequence", 0)
+        decision_context.pop("error", None)
+        decision = replace(
+            coordinator.decide(
+                entry,
+                operation="update",
+                trigger="manual",
+                **decision_context,
+            ),
+            index_sequence=index_sequence,
+        )
+        if decision.route == "release_update":
+            inventory_sha256, approval_paths = (
+                coordinator.release_strategy.preflight_update(entry)
+            )
+            if approval_paths:
+                target = self._channel_action_target(
+                    entry,
+                    context,
+                    "release",
+                )
+                target["approval_paths"] = list(approval_paths)
+                confirmation, approved_digest = (
+                    self._release_action_confirmation(
+                        kind="release_update",
+                        action="update",
+                        plugin_key=entry.key,
+                        target=target,
+                        confirmation_token=confirmation_token,
+                        inventory_sha256=inventory_sha256,
+                        message=(
+                            "These packaged files were changed on this "
+                            "host: "
+                            + ", ".join(approval_paths)
+                            + ". Carry these exact changes into the new "
+                            "release?"
+                        ),
+                    )
+                )
+                if confirmation is not None:
+                    return confirmation
+                decision = replace(
+                    decision,
+                    approved_inventory_sha256=approved_digest,
+                )
+        success, message = coordinator.execute(entry, decision)
+        if not success:
+            raise RuntimeError(message or "Plugin update failed.")
+        return {
+            "status": "success",
+            "message": message,
+            "restart_pending": decision.route == "release_update",
+        }
+
+    def _manual_update_uses_release_action(self, entry, plugin_dir):
+        """Return whether manual Update needs the confirmable release path."""
+        if entry.key == self.get_current_plugin_folder():
+            return False
+        if os.path.lexists(
+            os.path.join(plugin_dir, InstallMetadataService.FILE_NAME)
+        ):
+            return True
+        return self._manual_update_uses_release_migration(entry)
 
     def _manual_update_uses_release_migration(self, entry):
         """Return whether the current manual Update route changes channel."""
@@ -23740,7 +23845,10 @@ class BasePlugin:
                         "message": local_override_git_error,
                     })
                     return
-                if self._manual_update_uses_release_migration(entry):
+                if self._manual_update_uses_release_action(
+                    entry,
+                    plugin_dir,
+                ):
                     confirmation_token = payload.get(
                         "confirmation_token",
                         "",
