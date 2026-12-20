@@ -232,6 +232,7 @@ def prepare_transaction(
     *,
     stage_dependencies=True,
     live_folder="ExamplePlugin",
+    staged_preserved=None,
 ):
     live_code, live_dependencies = install_current_release(
         plugins_dir,
@@ -257,18 +258,25 @@ def prepare_transaction(
         transaction.paths.staged_dependencies,
         dirs_exist_ok=True,
     )
+    artifact_files = artifact_inventory(transaction.paths.staged_code)
+    staged_metadata = install_metadata_document(
+        NEW_COMMIT,
+        NEW_TREE,
+        2,
+        "github:owner/example-plugin:v2.0.0",
+        artifact_files,
+    )
+    for relative_path, contents in (staged_preserved or {}).items():
+        preserved_path = Path(transaction.paths.staged_code) / relative_path
+        preserved_path.parent.mkdir(parents=True, exist_ok=True)
+        preserved_path.write_bytes(contents)
+        staged_metadata["preserved_files"][relative_path] = hashlib.sha256(
+            contents
+        ).hexdigest()
     (
         Path(transaction.paths.staged_code) / ".pypluginstore.json"
     ).write_text(
-        json.dumps(
-            install_metadata_document(
-                NEW_COMMIT,
-                NEW_TREE,
-                2,
-                "github:owner/example-plugin:v2.0.0",
-                artifact_inventory(transaction.paths.staged_code),
-            )
-        ),
+        json.dumps(staged_metadata),
         encoding="utf-8",
     )
     verified = manager.mark_staged_verified(operation_id)
@@ -3235,3 +3243,204 @@ def test_release_transaction_rejects_a_symlink_lock_file(
             pass
 
     assert external_file.read_text(encoding="utf-8") == "do-not-touch"
+
+
+RUNTIME_CONFIG = b"[settings]\nzipcode = 1234AB\n"
+
+
+def write_runtime_data(directory):
+    directory = Path(directory)
+    (directory / "config.txt").write_bytes(RUNTIME_CONFIG)
+    (directory / "gc_cache_7.json").write_bytes(b'{"pickups": []}\n')
+    (directory / "state").mkdir(exist_ok=True)
+    (directory / "state" / "token.txt").write_bytes(b"secret-token\n")
+
+
+@pytest.mark.parametrize("change", ["new", "changed", "deleted"])
+def test_restart_finalize_tolerates_plugin_owned_data_files(
+    plugin_core_module, tmp_path, change
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(
+        manager,
+        plugins_dir,
+        manager_dir,
+        staged_preserved={"config.txt": RUNTIME_CONFIG},
+    )
+    activated = manager.activate(transaction.operation_id)
+    live_code = Path(activated.paths.live_code)
+    if change == "new":
+        (live_code / "gc_cache_7.json").write_bytes(b"{}\n")
+        (live_code / "cache").mkdir()
+        (live_code / "cache" / "pickups.json").write_bytes(b"[]\n")
+    elif change == "changed":
+        (live_code / "config.txt").write_bytes(b"[settings]\nzipcode = 9\n")
+    else:
+        (live_code / "config.txt").unlink()
+
+    finalized = new_manager(plugin_core_module).finalize_startup()
+
+    completed = manager.load_transaction(transaction.operation_id)
+    assert [item.operation_id for item in finalized] == [
+        transaction.operation_id
+    ]
+    assert completed.phase == "release_managed"
+    assert completed.error == ""
+    assert_new_live(completed)
+    assert manager.plugin_lifecycle_state("ExamplePlugin")[
+        "rollback_available"
+    ] is True
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    ["plugin.py", "helper.py", "lib/helper.pyc", "native/LIB.SO"],
+)
+def test_restart_finalize_rolls_back_tampered_or_stray_code(
+    plugin_core_module, tmp_path, relative_path
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    activated = manager.activate(transaction.operation_id)
+    code_path = Path(activated.paths.live_code) / relative_path
+    code_path.parent.mkdir(parents=True, exist_ok=True)
+    code_path.write_text("# injected after activation\n", encoding="utf-8")
+
+    new_manager(plugin_core_module).finalize_startup()
+
+    rolled_back = manager.load_transaction(transaction.operation_id)
+    assert rolled_back.phase == "rolled_back"
+    assert "restart verification" in rolled_back.error
+    assert_old_live(rolled_back)
+
+
+def test_restart_rollback_restores_backup_holding_runtime_data(
+    plugin_core_module, tmp_path
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    write_runtime_data(transaction.paths.live_code)
+    activated = manager.activate(transaction.operation_id)
+    backup_code = Path(activated.paths.backup_code)
+    (backup_code / "gc_cache_7.json").write_bytes(b'{"rewritten": 1}\n')
+    (Path(activated.paths.live_code) / "plugin.py").write_text(
+        "# tampered\n",
+        encoding="utf-8",
+    )
+
+    new_manager(plugin_core_module).finalize_startup()
+
+    rolled_back = manager.load_transaction(transaction.operation_id)
+    assert rolled_back.phase == "rolled_back"
+    assert_old_live(rolled_back)
+    live_code = Path(rolled_back.paths.live_code)
+    assert (live_code / "config.txt").read_bytes() == RUNTIME_CONFIG
+    assert (live_code / "state" / "token.txt").is_file()
+
+    (live_code / "gc_cache_7.json").write_bytes(b'{"after": "restart"}\n')
+    new_manager(plugin_core_module).finalize_startup()
+
+    settled = manager.load_transaction(transaction.operation_id)
+    assert settled.phase == "rolled_back"
+    assert settled.rollback_from == ""
+
+
+def test_explicit_rollback_restores_backup_holding_runtime_data(
+    plugin_core_module, tmp_path
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(
+        manager,
+        plugins_dir,
+        manager_dir,
+        staged_preserved={"config.txt": RUNTIME_CONFIG},
+    )
+    write_runtime_data(transaction.paths.live_code)
+    activated = manager.activate(transaction.operation_id)
+    (Path(activated.paths.live_code) / "config.txt").write_bytes(b"new\n")
+    (Path(activated.paths.backup_code) / "config.txt").unlink()
+
+    assert manager.plugin_lifecycle_state("ExamplePlugin")[
+        "rollback_available"
+    ] is True
+    rolled_back = manager.rollback(transaction.operation_id)
+
+    assert rolled_back.phase == "rolled_back"
+    assert_old_live(rolled_back)
+    assert (
+        Path(rolled_back.paths.live_code) / "gc_cache_7.json"
+    ).is_file()
+    new_manager(plugin_core_module).finalize_startup()
+    assert manager.load_transaction(
+        transaction.operation_id
+    ).rollback_from == ""
+
+
+def test_rollback_is_not_offered_when_backup_code_was_tampered(
+    plugin_core_module, tmp_path
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    activated = manager.activate(transaction.operation_id)
+    (Path(activated.paths.backup_code) / "extra.py").write_text(
+        "# injected into the retained backup\n",
+        encoding="utf-8",
+    )
+
+    assert manager.plugin_lifecycle_state("ExamplePlugin")[
+        "rollback_available"
+    ] is False
+    with pytest.raises(RuntimeError, match="snapshots"):
+        manager.rollback(transaction.operation_id)
+
+
+def test_activation_still_rejects_extra_data_file_in_staged_tree(
+    plugin_core_module, tmp_path
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    (Path(transaction.paths.staged_code) / "config.txt").write_bytes(
+        b"not part of the audited staging inventory\n"
+    )
+
+    with pytest.raises(ValueError, match="pinned target"):
+        manager.activate(transaction.operation_id)
+
+    rejected = manager.load_transaction(transaction.operation_id)
+    assert rejected.phase == "rolled_back"
+    assert_old_live(rejected)
+
+
+def test_restart_finalize_rejects_link_hiding_code_behind_a_data_name(
+    plugin_core_module, tmp_path
+):
+    manager, plugins_dir, manager_dir = make_manager(
+        plugin_core_module, tmp_path
+    )
+    transaction = prepare_transaction(manager, plugins_dir, manager_dir)
+    activated = manager.activate(transaction.operation_id)
+    outside = tmp_path / "outside-library"
+    outside.mkdir()
+    (outside / "helper.py").write_text("# outside code\n", encoding="utf-8")
+    (Path(activated.paths.live_code) / "lib").symlink_to(
+        outside,
+        target_is_directory=True,
+    )
+
+    new_manager(plugin_core_module).finalize_startup()
+
+    rolled_back = manager.load_transaction(transaction.operation_id)
+    assert rolled_back.phase == "rolled_back"
+    assert_old_live(rolled_back)

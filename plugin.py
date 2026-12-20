@@ -10594,8 +10594,15 @@ class ReleaseTransactionManager:
         allow_install_metadata=False,
         capture_tree=False,
         ignored_directories=frozenset(),
+        tolerate_local_data=False,
     ):
-        """Validate and fsync one manager-owned tree without following links."""
+        """Validate and fsync one manager-owned tree without following links.
+
+        With ``tolerate_local_data`` a live plugin tree may hold, change or
+        lose any regular non-code file outside ``expected_files``; those
+        files are neither opened nor compared. Links, special files and
+        code stay strict.
+        """
         self._require_real_directory(root, label)
         root_stat = os.lstat(root)
         expected = None
@@ -10613,7 +10620,14 @@ class ReleaseTransactionManager:
         total_bytes = 0
         while stack:
             directory, relative_directory = stack.pop()
-            directory_stat = os.lstat(directory)
+            try:
+                directory_stat = os.lstat(directory)
+            except FileNotFoundError:
+                if tolerate_local_data and directory != root:
+                    # A plugin removed its own data directory mid-walk;
+                    # missing audited code still fails the final check.
+                    continue
+                raise
             if (
                 not stat.S_ISDIR(directory_stat.st_mode)
                 or directory_stat.st_dev != root_stat.st_dev
@@ -10630,7 +10644,14 @@ class ReleaseTransactionManager:
                     if not relative_directory
                     else relative_directory + "/" + entry.name
                 )
-                if (
+                local_data = bool(
+                    tolerate_local_data
+                    and (expected is None or relative_path not in expected)
+                    and not ReleaseLocalPathClassifier.is_code(relative_path)
+                )
+                if local_data:
+                    parts = ()
+                elif (
                     allow_install_metadata
                     and relative_path == InstallMetadataService.FILE_NAME
                 ):
@@ -10645,12 +10666,13 @@ class ReleaseTransactionManager:
                         raise ValueError(
                             label + " contains an unsafe path."
                         ) from error
-                collision_key = tuple(part.casefold() for part in parts)
-                if collision_key in seen_nodes:
-                    raise ValueError(
-                        label + " contains a cross-platform path collision."
-                    )
-                seen_nodes.add(collision_key)
+                if parts:
+                    collision_key = tuple(part.casefold() for part in parts)
+                    if collision_key in seen_nodes:
+                        raise ValueError(
+                            label + " contains a cross-platform path collision."
+                        )
+                    seen_nodes.add(collision_key)
                 try:
                     path_stat = os.stat(
                         entry.path,
@@ -10658,7 +10680,8 @@ class ReleaseTransactionManager:
                     )
                 except FileNotFoundError:
                     if (
-                        entry.name.casefold()
+                        local_data
+                        or entry.name.casefold()
                         in ignored_directories
                     ):
                         continue
@@ -10685,6 +10708,8 @@ class ReleaseTransactionManager:
                     continue
                 if not stat.S_ISREG(path_stat.st_mode):
                     raise ValueError(label + " contains a link or special file.")
+                if local_data:
+                    continue
                 if getattr(path_stat, "st_nlink", 1) > 1:
                     raise ValueError(label + " contains a hard-linked file.")
                 is_metadata = (
@@ -10845,7 +10870,15 @@ class ReleaseTransactionManager:
         plugin_key,
         descriptor,
         staged_snapshot=None,
+        *,
+        exact=True,
     ):
+        """Verify one release tree against its install metadata.
+
+        Manager-owned staged trees are ``exact``. A live plugin, or its
+        retained backup, also owns runtime data: there only install
+        metadata and code must match, while non-code files may differ.
+        """
         try:
             metadata = InstallMetadataService(self.plugin).read(root)
             if not self._release_metadata_matches(
@@ -10895,6 +10928,12 @@ class ReleaseTransactionManager:
             }
             for path, digest in preserved_files.items():
                 expected_files[path] = {"sha256": digest}
+            if not exact:
+                expected_files = {
+                    path: record
+                    for path, record in expected_files.items()
+                    if ReleaseLocalPathClassifier.is_code(path)
+                }
             self._sync_staged_tree(
                 root,
                 "Release tree",
@@ -10903,12 +10942,14 @@ class ReleaseTransactionManager:
                 ignored_directories=(
                     RELEASE_VOLATILE_CACHE_DIRECTORIES
                 ),
+                tolerate_local_data=not exact,
             )
             return True
         except (OSError, ValueError):
             return False
 
-    def _release_tree_matches_target(self, root, transaction):
+    def _release_tree_matches_target(self, root, transaction, *, exact=False):
+        """Verify a live tree, or an ``exact`` staged one, against the target."""
         if transaction.staged_snapshot is None:
             return False
         return self._release_tree_matches_descriptor(
@@ -10916,6 +10957,7 @@ class ReleaseTransactionManager:
             transaction.plugin_key,
             transaction.target,
             transaction.staged_snapshot,
+            exact=exact,
         )
 
     def _dependency_tree_state(self, path, label):
@@ -11265,6 +11307,7 @@ class ReleaseTransactionManager:
                 path,
                 plugin_key,
                 descriptor,
+                exact=False,
             )
         if mode == "git":
             if (
@@ -11323,6 +11366,7 @@ class ReleaseTransactionManager:
         return self._release_tree_matches_target(
             transaction.paths.staged_code,
             transaction,
+            exact=True,
         )
 
     def _validate_activation_paths(self, transaction):
