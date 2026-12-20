@@ -7399,7 +7399,6 @@ class ReleasePreservationInventory:
     operation: str
     entries: dict
     unknown_paths: list
-    approval_required_paths: list
     ignored_paths: list
     tracked_changes: list
     untracked_files: list
@@ -7518,8 +7517,15 @@ class ReleasePreservationService:
     TRIGGERS = {"automatic", "manual"}
     CACHE_DIRECTORIES = RELEASE_VOLATILE_CACHE_DIRECTORIES
     EXECUTABLE_SUFFIXES = ReleaseLocalPathClassifier.EXECUTABLE_SUFFIXES
+    # Release replacements carry these without approval and take their
+    # latest bytes at copy time, because the running plugin owns them.
+    PLUGIN_DATA_CLASSIFICATIONS = frozenset(
+        {"mutable", "preserved", "local_data"}
+    )
     WINDOWS_FORBIDDEN_CHARACTERS = '<>"|?*'
     CHUNK_SIZE = 64 * 1024
+    SETTLE_ATTEMPTS = 3
+    SETTLE_DELAY_SECONDS = 0.05
 
     def __init__(
         self,
@@ -7809,6 +7815,42 @@ class ReleasePreservationService:
             os.close(descriptor)
         return digest.hexdigest(), size, b"".join(contents)
 
+    def _hash_settled(self, node, *, include_contents=False, attempts=1):
+        """Hash one file, re-reading it while the plugin rewrites it.
+
+        Return ``None`` when the file disappeared, otherwise the node with
+        its final stat and the ``_hash_regular_file`` result.
+        """
+        for attempt in range(attempts):
+            if attempt:
+                time.sleep(self.SETTLE_DELAY_SECONDS)
+                try:
+                    path_stat = os.lstat(node.physical_path)
+                except FileNotFoundError:
+                    return None
+                except OSError as error:
+                    raise self._error(
+                        "unsafe_preserved_path",
+                        "A local plugin path could not be inspected.",
+                        [node.relative_path],
+                    ) from error
+                node = replace(node, path_stat=path_stat)
+            try:
+                return node, self._hash_regular_file(
+                    node,
+                    include_contents=include_contents,
+                )
+            except ReleasePreservationError:
+                if attempt + 1 >= attempts:
+                    raise
+        return None
+
+    def _is_plugin_data(self, operation, classification):
+        return (
+            operation != "git_migration"
+            and classification in self.PLUGIN_DATA_CLASSIFICATIONS
+        )
+
     def _matches_mutable_path(self, relative_path, mutable_paths):
         return any(
             relative_path == mutable_path
@@ -7831,7 +7873,13 @@ class ReleasePreservationService:
             if not stat.S_ISREG(path_stat.st_mode):
                 candidates.append(node)
                 continue
-            digest, _size, _contents = self._hash_regular_file(node)
+            settled = self._hash_settled(
+                node,
+                attempts=self.SETTLE_ATTEMPTS,
+            )
+            if settled is None:
+                continue
+            node, (digest, _size, _contents) = settled
             baseline_digest = artifact_files.get(node.relative_path)
             if (
                 baseline_digest is None
@@ -7885,7 +7933,8 @@ class ReleasePreservationService:
             ):
                 raise self._error(
                     "unsafe_preserved_path",
-                    "Executable code cannot be a preservation overlay.",
+                    "Local or changed code is never carried into a "
+                    "release. Remove or restore it, then try again.",
                     [node.relative_path],
                 )
 
@@ -7936,6 +7985,7 @@ class ReleasePreservationService:
                     "classification": entry.classification,
                 }
                 for path, entry in sorted(entries.items())
+                if not self._is_plugin_data(operation, entry.classification)
             },
             "tracked_changes": list(tracked_changes),
             "untracked_files": list(untracked_files),
@@ -7950,6 +8000,34 @@ class ReleasePreservationService:
             sort_keys=True,
         ).encode("utf-8")
         return hashlib.sha256(contents).hexdigest()
+
+    def _classify_candidate(
+        self,
+        node,
+        operation,
+        classifier,
+        mutable_paths,
+    ):
+        """Return one candidate's overlay class, or ``None`` to skip it.
+
+        Reviewed mutable paths may replace packaged defaults. For release
+        replacements every other non-code local file is plugin data that is
+        carried without approval; only changed packaged files need review.
+        Git migration keeps its reviewed untracked-file policy.
+        """
+        if self._matches_mutable_path(node.relative_path, mutable_paths):
+            previous_digest = classifier.preserved_files.get(
+                node.relative_path
+            )
+            return "preserved" if node.sha256 == previous_digest else "mutable"
+        if operation == "git_migration":
+            return "unknown"
+        path_class = classifier.classify(node.relative_path, node.sha256)
+        if path_class == classifier.ARTIFACT:
+            return None
+        if path_class == classifier.LOCAL_DATA:
+            return "local_data"
+        return "modified_artifact"
 
     def inventory(
         self,
@@ -7988,25 +8066,22 @@ class ReleasePreservationService:
         )
         self._validate_candidate_nodes(candidates)
 
+        classifier = ReleaseLocalPathClassifier(
+            artifact_files,
+            preserved_files,
+        )
         entries = {}
         unknown_paths = []
-        approval_required_paths = []
         for node in candidates:
-            mutable = self._matches_mutable_path(
-                node.relative_path,
+            classification = self._classify_candidate(
+                node,
+                operation,
+                classifier,
                 mutable_paths,
             )
-            previous_digest = preserved_files.get(node.relative_path)
-            if previous_digest is not None and node.sha256 == previous_digest:
-                classification = "preserved" if mutable else "unknown"
-            elif previous_digest is not None:
-                classification = "changed_preserved"
-                approval_required_paths.append(node.relative_path)
-            elif mutable:
-                classification = "mutable"
-            else:
-                classification = "unknown"
-            if classification in {"unknown", "changed_preserved"}:
+            if classification is None:
+                continue
+            if classification in {"unknown", "modified_artifact"}:
                 unknown_paths.append(node.relative_path)
             entries[node.relative_path] = ReleasePreservationInventoryEntry(
                 relative_path=node.relative_path,
@@ -8016,7 +8091,6 @@ class ReleasePreservationService:
             )
         entries = dict(sorted(entries.items()))
         unknown_paths = sorted(unknown_paths)
-        approval_required_paths = sorted(approval_required_paths)
         inventory_sha256 = self._inventory_digest(
             operation,
             entries,
@@ -8031,7 +8105,6 @@ class ReleasePreservationService:
             operation=operation,
             entries=entries,
             unknown_paths=unknown_paths,
-            approval_required_paths=approval_required_paths,
             ignored_paths=ignored_paths,
             tracked_changes=tracked_changes,
             untracked_files=untracked_files,
@@ -8064,7 +8137,8 @@ class ReleasePreservationService:
             )
         return current
 
-    def _approval_paths(self, inventory_result):
+    def approval_paths(self, inventory_result):
+        """Return paths a manual replacement may carry only once approved."""
         return sorted(
             set(inventory_result.unknown_paths)
             | set(inventory_result.tracked_changes)
@@ -8107,19 +8181,12 @@ class ReleasePreservationService:
                     outside_policy,
                 )
 
-        approval_paths = self._approval_paths(inventory_result)
-        if inventory_result.approval_required_paths and (
-            approved_inventory_sha256 != inventory_result.sha256
-        ):
-            raise self._error(
-                "inventory_approval_required",
-                "Changed preserved data requires exact inventory approval.",
-                approval_paths,
-            )
+        approval_paths = self.approval_paths(inventory_result)
         if inventory_result.unknown_paths and trigger == "automatic":
             raise self._error(
                 "unknown_local_paths",
-                "Automatic replacement cannot preserve unknown local paths.",
+                "Automatic replacement cannot carry unreviewed local "
+                "changes; update manually to review them.",
                 inventory_result.unknown_paths,
             )
         if (
@@ -8218,7 +8285,6 @@ class ReleasePreservationService:
                     and candidate.classification in {
                         "mutable",
                         "preserved",
-                        "changed_preserved",
                     }
                     and stat.S_ISREG(staged_node.path_stat.st_mode)
                 )
@@ -8244,14 +8310,31 @@ class ReleasePreservationService:
                     )
 
     def _read_overlay_contents(self, inventory_result):
+        """Read every overlay file as ``(data, mode, sha256)``.
+
+        Reviewed entries must still hold their inventoried bytes. Plugin
+        data takes its latest bytes, is skipped once the plugin deleted it,
+        and fails as retryable only when it keeps changing during the read.
+        """
         contents = {}
         for path, entry in inventory_result.entries.items():
+            plugin_data = self._is_plugin_data(
+                inventory_result.operation,
+                entry.classification,
+            )
             physical_path = os.path.join(
                 inventory_result.installed_dir,
                 *path.split("/"),
             )
             try:
                 path_stat = os.lstat(physical_path)
+            except FileNotFoundError as error:
+                if plugin_data:
+                    continue
+                raise self._error(
+                    "inventory_changed",
+                    "A preserved file disappeared before copying.",
+                ) from error
             except OSError as error:
                 raise self._error(
                     "inventory_changed",
@@ -8263,24 +8346,38 @@ class ReleasePreservationService:
                 path_stat=path_stat,
             )
             try:
-                digest, size, data = self._hash_regular_file(
+                settled = self._hash_settled(
                     node,
                     include_contents=True,
+                    attempts=self.SETTLE_ATTEMPTS if plugin_data else 1,
                 )
             except ReleasePreservationError as error:
+                message = (
+                    "A plugin data file kept changing while it was copied; "
+                    "try again."
+                    if plugin_data
+                    else "A preserved file changed before copying."
+                )
                 raise self._error(
                     "inventory_changed",
-                    "A preserved file changed before copying.",
+                    message,
+                    [path],
                 ) from error
-            if digest != entry.sha256 or size != entry.size:
+            if settled is None:
+                continue
+            node, (digest, size, data) = settled
+            if not plugin_data and (
+                digest != entry.sha256 or size != entry.size
+            ):
                 raise self._error(
                     "inventory_changed",
                     "A preserved file changed before copying.",
                 )
             contents[path] = (
                 data,
-                stat.S_IMODE(path_stat.st_mode)
+                stat.S_IMODE(node.path_stat.st_mode)
                 & ~(stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH),
+                digest,
             )
         return contents
 
@@ -8332,7 +8429,9 @@ class ReleasePreservationService:
         backups = []
         activated = []
         try:
-            for relative_path, (data, mode) in sorted(contents.items()):
+            for relative_path, (data, mode, _sha256) in sorted(
+                contents.items()
+            ):
                 parent = self._safe_parent(
                     staged_dir,
                     relative_path,
@@ -8425,8 +8524,8 @@ class ReleasePreservationService:
         contents = self._read_overlay_contents(current)
         self._apply_contents(staged_dir, contents)
         preserved_files = {
-            path: current.entries[path].sha256
-            for path in sorted(current.entries)
+            path: contents[path][2]
+            for path in sorted(contents)
         }
         return ReleasePreservationOverlay(
             operation=current.operation,
@@ -16892,6 +16991,13 @@ class ReleaseInstallUpdateStrategy:
             trigger=trigger,
             approved_inventory_sha256=approved_inventory_sha256,
         )
+        if result.preserved_paths:
+            Domoticz.Log(
+                "Carrying local plugin files into the new release of "
+                + entry.key
+                + ": "
+                + ", ".join(result.preserved_paths)
+            )
         return dict(result.preserved_files)
 
     def _apply_migration_preservation(
@@ -17259,11 +17365,7 @@ class ReleaseInstallUpdateStrategy:
         inventory = preflight.preservation_inventory
         approval_paths = []
         if isinstance(inventory, ReleasePreservationInventory):
-            approval_paths = sorted(
-                set(inventory.unknown_paths)
-                | set(inventory.tracked_changes)
-                | set(inventory.approval_required_paths)
-            )
+            approval_paths = self._preservation().approval_paths(inventory)
         if preflight.requires_confirmation and not downgrade_confirmed:
             return False, preflight.message or (
                 "Using the Release channel requires explicit downgrade "
@@ -23147,7 +23249,6 @@ class BasePlugin:
                 and (
                     migration_inventory.unknown_paths
                     or migration_inventory.tracked_changes
-                    or migration_inventory.approval_required_paths
                 )
             )
             target["requires_inventory_approval"] = (
