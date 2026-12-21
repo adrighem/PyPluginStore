@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.32.8](https://github.com/adrighem/PyPluginStore/compare/v2.32.7...v2.32.8) (2026-12-21)
+
+
+### Bug Fixes
+
+* **registry:** add Domoticz-Fronius-Extended, Domoticz-Huawei-Inverter-Extended, Domoticz-LightGroups and others ([#241](https://github.com/adrighem/PyPluginStore/issues/241)) ([2b14003](https://github.com/adrighem/PyPluginStore/commit/2b14003030a11a4ddf99f4e41c394fc60512235d))
+* **releases:** carry plugin-owned local data through release updates ([#243](https://github.com/adrighem/PyPluginStore/issues/243)) ([a844d71](https://github.com/adrighem/PyPluginStore/commit/a844d71446ccfbf74b3ac14a5a6df5c2772c0b82)), closes [#240](https://github.com/adrighem/PyPluginStore/issues/240) [#240](https://github.com/adrighem/PyPluginStore/issues/240)
+
 ## [2.32.7](https://github.com/adrighem/PyPluginStore/compare/v2.32.6...v2.32.7) (2026-12-15)
 
 
