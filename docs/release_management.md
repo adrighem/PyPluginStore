@@ -162,6 +162,31 @@ uses copy mode with `uv`, records `.pypluginstore-environment.json`, and can be
 recovered after interruption. Local executable changes are never silently
 carried into a release.
 
+### Plugin-owned local files
+
+Many plugins write files into their own folder: a `config.txt` created from a
+packaged example, caches rewritten on every heartbeat, or login tokens.
+PyPluginStore classifies every file in a Release installation with one rule:
+
+| Class | What it is | Release update | Restart verification |
+| --- | --- | --- | --- |
+| Artifact | Packaged file with its packaged bytes | Replaced by the new release | Code must match exactly |
+| Changed packaged file | Packaged file whose bytes changed on the host | Manual update after a one-use confirmation; automatic update refuses | Code must match exactly; data is ignored |
+| Local code | Any other file with an executable suffix (`.py`, `.pyc`, `.so`, `.dll`, `.exe`, `.sh`, ...) | Never carried; the update stops and names the file | Fails, so the release is rolled back |
+| Local data | Any other non-code file | Carried automatically, manual and automatic | Ignored, also when changed or deleted |
+
+Local data is carried without approval and is not part of the confirmation
+digest, so a cache that keeps changing never invalidates a confirmation. The
+update copies the latest bytes; a file deleted meanwhile is skipped, and a file
+that keeps changing during the copy fails the update with a retryable error.
+Reviewed `mutable_paths` additionally let local versions of packaged defaults
+replace the packaged files.
+
+After a restart, the activated release, a retained backup, and a restored
+previous release are verified by their install metadata and every code file.
+Local data never triggers a rollback. Manager-owned staging trees stay fully
+exact.
+
 Dependency installation can execute third-party Python build backends. The
 generated dependency folder isolates package files from the global environment,
 but it is not an execution sandbox. Requirement sources and package indexes
@@ -181,9 +206,14 @@ dialog always describes the full restore target. Only the latest verified
 previous state is retained, and a fresh Release installation has no previous
 state to restore. Restoring Git records an internal keep-Git safety hold so the
 same Release is not immediately reapplied; it is not the general way to choose
-Git. Add the local override for ongoing Git updates. The override does not
-recreate `.git` in an existing Release installation: restore a verified Git
-backup first, or remove and reinstall the plugin after adding the override.
+Git. The files on disk always win: a keep-Git choice is ignored while the plugin
+is a Release installation, and it changes to Release once a release survives
+restart verification. Git commands never run in a folder without `.git`. Add
+the local override for ongoing Git updates. The override does not recreate
+`.git` in an existing Release installation: restore a verified Git backup
+first, or remove and reinstall the plugin after adding the override. Likewise,
+a Release installation whose registry entry now prefers Git is not updated
+until it is reinstalled.
 
 Private repositories, forks, local/LAN repositories, and `registry_local.json`
 entries stay Git-managed. See [`registry_local.json` How-To](registry_local.md).

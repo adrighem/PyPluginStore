@@ -2350,3 +2350,147 @@ def test_update_and_status_wrappers_carry_explicit_trigger_without_changing_git_
         ("status", "ExamplePlugin", "automatic"),
         ("update", "ExamplePlugin", True, "manual"),
     ]
+
+
+def newer_release_and_installed_state(plugin_core_module):
+    installed = release_descriptor(plugin_core_module)
+    newer = release_descriptor(
+        plugin_core_module,
+        revision=8,
+        release_id="github:owner/example-plugin:v1.5.0",
+        supersedes=[installed.release_id],
+        version="1.5.0",
+        tag="v1.5.0",
+        commit=COMMIT_2,
+        tree_sha256=TREE_2,
+        artifact_sha256=ARTIFACT_2,
+    )
+    return newer, installed_release_state(installed)
+
+
+def test_stale_keep_git_preference_never_routes_a_release_install_to_git(
+    plugin_core_module,
+):
+    coordinator, git_strategy, release_strategy = make_coordinator(
+        plugin_core_module
+    )
+    entry = registry_entry(plugin_core_module)
+    newer, installed = newer_release_and_installed_state(plugin_core_module)
+    decisions = {
+        operation: decide(
+            coordinator,
+            entry,
+            operation=operation,
+            installed_mode="release",
+            release=newer,
+            installed_release=installed,
+            preference="keep_git",
+            release_was_activated=True,
+        )
+        for operation in ("status", "update")
+    }
+
+    assert decisions["status"].status == "available"
+    assert decisions["update"].route == "release_update"
+    assert coordinator.execute(entry, decisions["update"]) == (
+        True,
+        "release operation",
+    )
+    assert git_strategy.calls == []
+    assert release_strategy.calls == [
+        ("update", "ExamplePlugin", newer.release_id, "manual")
+    ]
+
+
+@pytest.mark.parametrize("preference", [None, "keep_git"])
+def test_git_preferred_policy_blocks_release_install_with_actionable_message(
+    plugin_core_module, preference
+):
+    coordinator, git_strategy, release_strategy = make_coordinator(
+        plugin_core_module
+    )
+    entry = registry_entry(plugin_core_module, preferred="git")
+    newer, installed = newer_release_and_installed_state(plugin_core_module)
+
+    decision = decide(
+        coordinator,
+        entry,
+        operation="update",
+        installed_mode="release",
+        release=newer,
+        installed_release=installed,
+        preference=preference,
+        release_was_activated=True,
+    )
+    success, message = coordinator.execute(entry, decision)
+
+    assert decision.route == "blocked"
+    assert decision.status == "git_channel_preferred"
+    assert success is False
+    assert "reinstall" in message.lower()
+    assert git_strategy.calls == []
+    assert release_strategy.calls == []
+
+
+def test_git_preferred_policy_still_updates_a_release_install_chosen_by_user(
+    plugin_core_module,
+):
+    coordinator, _git_strategy, _release_strategy = make_coordinator(
+        plugin_core_module
+    )
+    entry = registry_entry(plugin_core_module, preferred="git")
+    newer, installed = newer_release_and_installed_state(plugin_core_module)
+
+    decision = decide(
+        coordinator,
+        entry,
+        operation="update",
+        installed_mode="release",
+        release=newer,
+        installed_release=installed,
+        preference="release",
+        release_was_activated=True,
+    )
+
+    assert decision.route == "release_update"
+
+
+def test_git_update_refuses_a_folder_that_is_not_a_git_checkout(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugins_dir, _manager_dir = configure_home(plugin_core_module, tmp_path)
+    plugin = plugin_core_module.BasePlugin()
+    entry = registry_entry(plugin_core_module, implicit=True)
+    plugin.registry_entries[entry.key] = entry
+    plugin.plugin_data[entry.key] = entry.to_legacy_list()
+    plugin.installed_plugin_folders[entry.key] = entry.key
+    plugin_dir = plugins_dir / entry.key
+    plugin_dir.mkdir()
+    (plugin_dir / "plugin.py").write_text("# release\n", encoding="utf-8")
+    (plugin_dir / ".pypluginstore.json").write_text(
+        json.dumps(
+            install_metadata_document(
+                COMMIT_1,
+                TREE_1,
+                1,
+                "github:owner/example-plugin:v1.0.0",
+            )
+        ),
+        encoding="utf-8",
+    )
+    git_calls = []
+    host = plugin.get_host()
+    monkeypatch.setattr(
+        host,
+        "run_git",
+        lambda command, *args, **kwargs: git_calls.append(command),
+    )
+
+    success, message = plugin_core_module.GitInstallUpdateStrategy(
+        plugin
+    ).update(entry)
+
+    assert success is False
+    assert "not a Git checkout" in message
+    assert "fatal" not in message
+    assert git_calls == []

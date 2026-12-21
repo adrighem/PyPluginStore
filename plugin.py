@@ -7399,7 +7399,6 @@ class ReleasePreservationInventory:
     operation: str
     entries: dict
     unknown_paths: list
-    approval_required_paths: list
     ignored_paths: list
     tracked_changes: list
     untracked_files: list
@@ -7437,6 +7436,75 @@ RELEASE_VOLATILE_CACHE_DIRECTORIES = frozenset(
 )
 
 
+class ReleaseLocalPathClassifier:
+    """Classify files in an installed plugin tree against its release record.
+
+    ``artifact`` files still hold their packaged bytes and
+    ``modified_artifact`` files are packaged paths whose bytes changed.
+    Every other file is local to this host: ``local_code`` when its suffix
+    names something Python or the host can execute, otherwise
+    ``local_data`` that the plugin owns, such as configuration, caches and
+    tokens. Data carried over by an earlier update stays ``local_data``
+    even when it shadows a packaged path.
+    """
+
+    ARTIFACT = "artifact"
+    MODIFIED_ARTIFACT = "modified_artifact"
+    LOCAL_CODE = "local_code"
+    LOCAL_DATA = "local_data"
+    EXECUTABLE_SUFFIXES = frozenset(
+        {
+            ".bat",
+            ".cmd",
+            ".com",
+            ".dll",
+            ".dylib",
+            ".exe",
+            ".pyd",
+            ".py",
+            ".pyc",
+            ".pyo",
+            ".ps1",
+            ".sh",
+            ".so",
+        }
+    )
+
+    def __init__(
+        self,
+        artifact_files: Mapping,
+        preserved_files: Mapping,
+    ) -> None:
+        self.artifact_files = dict(artifact_files)
+        self.preserved_files = dict(preserved_files)
+
+    @classmethod
+    def is_code(cls, path: str) -> bool:
+        """Return whether a relative path names executable code."""
+        suffix = os.path.splitext(path.rsplit("/", 1)[-1])[1].casefold()
+        return suffix in cls.EXECUTABLE_SUFFIXES
+
+    @staticmethod
+    def is_ignored(path: str) -> bool:
+        """Return whether a path lies inside a disposable cache directory."""
+        return any(
+            part.casefold() in RELEASE_VOLATILE_CACHE_DIRECTORIES
+            for part in path.split("/")
+        )
+
+    def classify(self, path: str, sha256: str) -> str:
+        """Return the class of one regular file given its current digest."""
+        packaged_sha256 = self.artifact_files.get(path)
+        if packaged_sha256 is not None and sha256 == packaged_sha256:
+            return self.ARTIFACT
+        code = self.is_code(path)
+        if not code and path in self.preserved_files:
+            return self.LOCAL_DATA
+        if packaged_sha256 is not None:
+            return self.MODIFIED_ARTIFACT
+        return self.LOCAL_CODE if code else self.LOCAL_DATA
+
+
 class ReleasePreservationService:
     """Inventory and overlay only reviewed, non-executable local data."""
 
@@ -7448,23 +7516,16 @@ class ReleasePreservationService:
     }
     TRIGGERS = {"automatic", "manual"}
     CACHE_DIRECTORIES = RELEASE_VOLATILE_CACHE_DIRECTORIES
-    EXECUTABLE_SUFFIXES = {
-        ".bat",
-        ".cmd",
-        ".com",
-        ".dll",
-        ".dylib",
-        ".exe",
-        ".pyd",
-        ".py",
-        ".pyc",
-        ".pyo",
-        ".ps1",
-        ".sh",
-        ".so",
-    }
+    EXECUTABLE_SUFFIXES = ReleaseLocalPathClassifier.EXECUTABLE_SUFFIXES
+    # Release replacements carry these without approval and take their
+    # latest bytes at copy time, because the running plugin owns them.
+    PLUGIN_DATA_CLASSIFICATIONS = frozenset(
+        {"mutable", "preserved", "local_data"}
+    )
     WINDOWS_FORBIDDEN_CHARACTERS = '<>"|?*'
     CHUNK_SIZE = 64 * 1024
+    SETTLE_ATTEMPTS = 3
+    SETTLE_DELAY_SECONDS = 0.05
 
     def __init__(
         self,
@@ -7505,8 +7566,7 @@ class ReleasePreservationService:
         )
 
     def _is_executable_path(self, path):
-        suffix = os.path.splitext(path.rsplit("/", 1)[-1])[1].casefold()
-        return suffix in self.EXECUTABLE_SUFFIXES
+        return ReleaseLocalPathClassifier.is_code(path)
 
     def _portable_path(self, value, *, policy=False):
         raw_value = str(value)
@@ -7610,7 +7670,7 @@ class ReleasePreservationService:
             ".pypluginstore.json.tmp",
         }:
             return True
-        return any(part in self.CACHE_DIRECTORIES for part in folded)
+        return ReleaseLocalPathClassifier.is_ignored(relative_path)
 
     def _ignored_leaves(self, path, relative_path):
         try:
@@ -7755,6 +7815,42 @@ class ReleasePreservationService:
             os.close(descriptor)
         return digest.hexdigest(), size, b"".join(contents)
 
+    def _hash_settled(self, node, *, include_contents=False, attempts=1):
+        """Hash one file, re-reading it while the plugin rewrites it.
+
+        Return ``None`` when the file disappeared, otherwise the node with
+        its final stat and the ``_hash_regular_file`` result.
+        """
+        for attempt in range(attempts):
+            if attempt:
+                time.sleep(self.SETTLE_DELAY_SECONDS)
+                try:
+                    path_stat = os.lstat(node.physical_path)
+                except FileNotFoundError:
+                    return None
+                except OSError as error:
+                    raise self._error(
+                        "unsafe_preserved_path",
+                        "A local plugin path could not be inspected.",
+                        [node.relative_path],
+                    ) from error
+                node = replace(node, path_stat=path_stat)
+            try:
+                return node, self._hash_regular_file(
+                    node,
+                    include_contents=include_contents,
+                )
+            except ReleasePreservationError:
+                if attempt + 1 >= attempts:
+                    raise
+        return None
+
+    def _is_plugin_data(self, operation, classification):
+        return (
+            operation != "git_migration"
+            and classification in self.PLUGIN_DATA_CLASSIFICATIONS
+        )
+
     def _matches_mutable_path(self, relative_path, mutable_paths):
         return any(
             relative_path == mutable_path
@@ -7777,7 +7873,13 @@ class ReleasePreservationService:
             if not stat.S_ISREG(path_stat.st_mode):
                 candidates.append(node)
                 continue
-            digest, _size, _contents = self._hash_regular_file(node)
+            settled = self._hash_settled(
+                node,
+                attempts=self.SETTLE_ATTEMPTS,
+            )
+            if settled is None:
+                continue
+            node, (digest, _size, _contents) = settled
             baseline_digest = artifact_files.get(node.relative_path)
             if (
                 baseline_digest is None
@@ -7831,7 +7933,8 @@ class ReleasePreservationService:
             ):
                 raise self._error(
                     "unsafe_preserved_path",
-                    "Executable code cannot be a preservation overlay.",
+                    "Local or changed code is never carried into a "
+                    "release. Remove or restore it, then try again.",
                     [node.relative_path],
                 )
 
@@ -7882,6 +7985,7 @@ class ReleasePreservationService:
                     "classification": entry.classification,
                 }
                 for path, entry in sorted(entries.items())
+                if not self._is_plugin_data(operation, entry.classification)
             },
             "tracked_changes": list(tracked_changes),
             "untracked_files": list(untracked_files),
@@ -7896,6 +8000,34 @@ class ReleasePreservationService:
             sort_keys=True,
         ).encode("utf-8")
         return hashlib.sha256(contents).hexdigest()
+
+    def _classify_candidate(
+        self,
+        node,
+        operation,
+        classifier,
+        mutable_paths,
+    ):
+        """Return one candidate's overlay class, or ``None`` to skip it.
+
+        Reviewed mutable paths may replace packaged defaults. For release
+        replacements every other non-code local file is plugin data that is
+        carried without approval; only changed packaged files need review.
+        Git migration keeps its reviewed untracked-file policy.
+        """
+        if self._matches_mutable_path(node.relative_path, mutable_paths):
+            previous_digest = classifier.preserved_files.get(
+                node.relative_path
+            )
+            return "preserved" if node.sha256 == previous_digest else "mutable"
+        if operation == "git_migration":
+            return "unknown"
+        path_class = classifier.classify(node.relative_path, node.sha256)
+        if path_class == classifier.ARTIFACT:
+            return None
+        if path_class == classifier.LOCAL_DATA:
+            return "local_data"
+        return "modified_artifact"
 
     def inventory(
         self,
@@ -7934,25 +8066,22 @@ class ReleasePreservationService:
         )
         self._validate_candidate_nodes(candidates)
 
+        classifier = ReleaseLocalPathClassifier(
+            artifact_files,
+            preserved_files,
+        )
         entries = {}
         unknown_paths = []
-        approval_required_paths = []
         for node in candidates:
-            mutable = self._matches_mutable_path(
-                node.relative_path,
+            classification = self._classify_candidate(
+                node,
+                operation,
+                classifier,
                 mutable_paths,
             )
-            previous_digest = preserved_files.get(node.relative_path)
-            if previous_digest is not None and node.sha256 == previous_digest:
-                classification = "preserved" if mutable else "unknown"
-            elif previous_digest is not None:
-                classification = "changed_preserved"
-                approval_required_paths.append(node.relative_path)
-            elif mutable:
-                classification = "mutable"
-            else:
-                classification = "unknown"
-            if classification in {"unknown", "changed_preserved"}:
+            if classification is None:
+                continue
+            if classification in {"unknown", "modified_artifact"}:
                 unknown_paths.append(node.relative_path)
             entries[node.relative_path] = ReleasePreservationInventoryEntry(
                 relative_path=node.relative_path,
@@ -7962,7 +8091,6 @@ class ReleasePreservationService:
             )
         entries = dict(sorted(entries.items()))
         unknown_paths = sorted(unknown_paths)
-        approval_required_paths = sorted(approval_required_paths)
         inventory_sha256 = self._inventory_digest(
             operation,
             entries,
@@ -7977,7 +8105,6 @@ class ReleasePreservationService:
             operation=operation,
             entries=entries,
             unknown_paths=unknown_paths,
-            approval_required_paths=approval_required_paths,
             ignored_paths=ignored_paths,
             tracked_changes=tracked_changes,
             untracked_files=untracked_files,
@@ -8010,7 +8137,8 @@ class ReleasePreservationService:
             )
         return current
 
-    def _approval_paths(self, inventory_result):
+    def approval_paths(self, inventory_result):
+        """Return paths a manual replacement may carry only once approved."""
         return sorted(
             set(inventory_result.unknown_paths)
             | set(inventory_result.tracked_changes)
@@ -8053,19 +8181,12 @@ class ReleasePreservationService:
                     outside_policy,
                 )
 
-        approval_paths = self._approval_paths(inventory_result)
-        if inventory_result.approval_required_paths and (
-            approved_inventory_sha256 != inventory_result.sha256
-        ):
-            raise self._error(
-                "inventory_approval_required",
-                "Changed preserved data requires exact inventory approval.",
-                approval_paths,
-            )
+        approval_paths = self.approval_paths(inventory_result)
         if inventory_result.unknown_paths and trigger == "automatic":
             raise self._error(
                 "unknown_local_paths",
-                "Automatic replacement cannot preserve unknown local paths.",
+                "Automatic replacement cannot carry unreviewed local "
+                "changes; update manually to review them.",
                 inventory_result.unknown_paths,
             )
         if (
@@ -8164,7 +8285,6 @@ class ReleasePreservationService:
                     and candidate.classification in {
                         "mutable",
                         "preserved",
-                        "changed_preserved",
                     }
                     and stat.S_ISREG(staged_node.path_stat.st_mode)
                 )
@@ -8190,14 +8310,31 @@ class ReleasePreservationService:
                     )
 
     def _read_overlay_contents(self, inventory_result):
+        """Read every overlay file as ``(data, mode, sha256)``.
+
+        Reviewed entries must still hold their inventoried bytes. Plugin
+        data takes its latest bytes, is skipped once the plugin deleted it,
+        and fails as retryable only when it keeps changing during the read.
+        """
         contents = {}
         for path, entry in inventory_result.entries.items():
+            plugin_data = self._is_plugin_data(
+                inventory_result.operation,
+                entry.classification,
+            )
             physical_path = os.path.join(
                 inventory_result.installed_dir,
                 *path.split("/"),
             )
             try:
                 path_stat = os.lstat(physical_path)
+            except FileNotFoundError as error:
+                if plugin_data:
+                    continue
+                raise self._error(
+                    "inventory_changed",
+                    "A preserved file disappeared before copying.",
+                ) from error
             except OSError as error:
                 raise self._error(
                     "inventory_changed",
@@ -8209,24 +8346,38 @@ class ReleasePreservationService:
                 path_stat=path_stat,
             )
             try:
-                digest, size, data = self._hash_regular_file(
+                settled = self._hash_settled(
                     node,
                     include_contents=True,
+                    attempts=self.SETTLE_ATTEMPTS if plugin_data else 1,
                 )
             except ReleasePreservationError as error:
+                message = (
+                    "A plugin data file kept changing while it was copied; "
+                    "try again."
+                    if plugin_data
+                    else "A preserved file changed before copying."
+                )
                 raise self._error(
                     "inventory_changed",
-                    "A preserved file changed before copying.",
+                    message,
+                    [path],
                 ) from error
-            if digest != entry.sha256 or size != entry.size:
+            if settled is None:
+                continue
+            node, (digest, size, data) = settled
+            if not plugin_data and (
+                digest != entry.sha256 or size != entry.size
+            ):
                 raise self._error(
                     "inventory_changed",
                     "A preserved file changed before copying.",
                 )
             contents[path] = (
                 data,
-                stat.S_IMODE(path_stat.st_mode)
+                stat.S_IMODE(node.path_stat.st_mode)
                 & ~(stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH),
+                digest,
             )
         return contents
 
@@ -8278,7 +8429,9 @@ class ReleasePreservationService:
         backups = []
         activated = []
         try:
-            for relative_path, (data, mode) in sorted(contents.items()):
+            for relative_path, (data, mode, _sha256) in sorted(
+                contents.items()
+            ):
                 parent = self._safe_parent(
                     staged_dir,
                     relative_path,
@@ -8371,8 +8524,8 @@ class ReleasePreservationService:
         contents = self._read_overlay_contents(current)
         self._apply_contents(staged_dir, contents)
         preserved_files = {
-            path: current.entries[path].sha256
-            for path in sorted(current.entries)
+            path: contents[path][2]
+            for path in sorted(contents)
         }
         return ReleasePreservationOverlay(
             operation=current.operation,
@@ -10540,8 +10693,15 @@ class ReleaseTransactionManager:
         allow_install_metadata=False,
         capture_tree=False,
         ignored_directories=frozenset(),
+        tolerate_local_data=False,
     ):
-        """Validate and fsync one manager-owned tree without following links."""
+        """Validate and fsync one manager-owned tree without following links.
+
+        With ``tolerate_local_data`` a live plugin tree may hold, change or
+        lose any regular non-code file outside ``expected_files``; those
+        files are neither opened nor compared. Links, special files and
+        code stay strict.
+        """
         self._require_real_directory(root, label)
         root_stat = os.lstat(root)
         expected = None
@@ -10559,7 +10719,14 @@ class ReleaseTransactionManager:
         total_bytes = 0
         while stack:
             directory, relative_directory = stack.pop()
-            directory_stat = os.lstat(directory)
+            try:
+                directory_stat = os.lstat(directory)
+            except FileNotFoundError:
+                if tolerate_local_data and directory != root:
+                    # A plugin removed its own data directory mid-walk;
+                    # missing audited code still fails the final check.
+                    continue
+                raise
             if (
                 not stat.S_ISDIR(directory_stat.st_mode)
                 or directory_stat.st_dev != root_stat.st_dev
@@ -10576,7 +10743,14 @@ class ReleaseTransactionManager:
                     if not relative_directory
                     else relative_directory + "/" + entry.name
                 )
-                if (
+                local_data = bool(
+                    tolerate_local_data
+                    and (expected is None or relative_path not in expected)
+                    and not ReleaseLocalPathClassifier.is_code(relative_path)
+                )
+                if local_data:
+                    parts = ()
+                elif (
                     allow_install_metadata
                     and relative_path == InstallMetadataService.FILE_NAME
                 ):
@@ -10591,12 +10765,13 @@ class ReleaseTransactionManager:
                         raise ValueError(
                             label + " contains an unsafe path."
                         ) from error
-                collision_key = tuple(part.casefold() for part in parts)
-                if collision_key in seen_nodes:
-                    raise ValueError(
-                        label + " contains a cross-platform path collision."
-                    )
-                seen_nodes.add(collision_key)
+                if parts:
+                    collision_key = tuple(part.casefold() for part in parts)
+                    if collision_key in seen_nodes:
+                        raise ValueError(
+                            label + " contains a cross-platform path collision."
+                        )
+                    seen_nodes.add(collision_key)
                 try:
                     path_stat = os.stat(
                         entry.path,
@@ -10604,7 +10779,8 @@ class ReleaseTransactionManager:
                     )
                 except FileNotFoundError:
                     if (
-                        entry.name.casefold()
+                        local_data
+                        or entry.name.casefold()
                         in ignored_directories
                     ):
                         continue
@@ -10631,6 +10807,8 @@ class ReleaseTransactionManager:
                     continue
                 if not stat.S_ISREG(path_stat.st_mode):
                     raise ValueError(label + " contains a link or special file.")
+                if local_data:
+                    continue
                 if getattr(path_stat, "st_nlink", 1) > 1:
                     raise ValueError(label + " contains a hard-linked file.")
                 is_metadata = (
@@ -10791,7 +10969,15 @@ class ReleaseTransactionManager:
         plugin_key,
         descriptor,
         staged_snapshot=None,
+        *,
+        exact=True,
     ):
+        """Verify one release tree against its install metadata.
+
+        Manager-owned staged trees are ``exact``. A live plugin, or its
+        retained backup, also owns runtime data: there only install
+        metadata and code must match, while non-code files may differ.
+        """
         try:
             metadata = InstallMetadataService(self.plugin).read(root)
             if not self._release_metadata_matches(
@@ -10841,6 +11027,12 @@ class ReleaseTransactionManager:
             }
             for path, digest in preserved_files.items():
                 expected_files[path] = {"sha256": digest}
+            if not exact:
+                expected_files = {
+                    path: record
+                    for path, record in expected_files.items()
+                    if ReleaseLocalPathClassifier.is_code(path)
+                }
             self._sync_staged_tree(
                 root,
                 "Release tree",
@@ -10849,12 +11041,14 @@ class ReleaseTransactionManager:
                 ignored_directories=(
                     RELEASE_VOLATILE_CACHE_DIRECTORIES
                 ),
+                tolerate_local_data=not exact,
             )
             return True
         except (OSError, ValueError):
             return False
 
-    def _release_tree_matches_target(self, root, transaction):
+    def _release_tree_matches_target(self, root, transaction, *, exact=False):
+        """Verify a live tree, or an ``exact`` staged one, against the target."""
         if transaction.staged_snapshot is None:
             return False
         return self._release_tree_matches_descriptor(
@@ -10862,6 +11056,7 @@ class ReleaseTransactionManager:
             transaction.plugin_key,
             transaction.target,
             transaction.staged_snapshot,
+            exact=exact,
         )
 
     def _dependency_tree_state(self, path, label):
@@ -11211,6 +11406,7 @@ class ReleaseTransactionManager:
                 path,
                 plugin_key,
                 descriptor,
+                exact=False,
             )
         if mode == "git":
             if (
@@ -11269,6 +11465,7 @@ class ReleaseTransactionManager:
         return self._release_tree_matches_target(
             transaction.paths.staged_code,
             transaction,
+            exact=True,
         )
 
     def _validate_activation_paths(self, transaction):
@@ -15619,6 +15816,14 @@ class GitInstallUpdateStrategy:
             Domoticz.Log("Plugin:" + entry.description + " excluded by Exclusion file (exclusion.txt). Skipping!!!")
             return True, "Excluded by exception list"
 
+        if not is_self_update and not is_git_checkout(plugin_dir):
+            message = (
+                "Plugin folder is not a Git checkout, so it cannot be "
+                "updated with Git. Reinstall the plugin to manage it again."
+            )
+            Domoticz.Error(plugin_key + ": " + message)
+            return False, message
+
         if self.plugin.installed_registry_mismatch(plugin_key, plugin_dir):
             self.plugin.update_status[plugin_key] = "mismatch"
             return False, "Installed Git checkout does not match the configured registry entry. Add a matching registry_local.json override before updating."
@@ -16764,6 +16969,36 @@ class ReleaseInstallUpdateStrategy:
             )
         return InstallMetadata.from_document(document)
 
+    def _update_inventory(self, entry, installed_dir, installed_metadata):
+        release_policy = getattr(entry.delivery, "release", None)
+        mutable_paths = list(
+            getattr(release_policy, "mutable_paths", []) or []
+        )
+        return self._preservation().inventory(
+            installed_dir=installed_dir,
+            artifact_files=installed_metadata.artifact_files,
+            preserved_files=installed_metadata.preserved_files,
+            mutable_paths=mutable_paths,
+            operation="release_update",
+            tracked_changes=[],
+            untracked_files=[],
+        )
+
+    def preflight_update(self, entry):
+        """Return ``(inventory_sha256, approval_paths)`` for a manual update.
+
+        Reads the installed release without changing files. Plugin data
+        never needs approval; changed packaged files do, bound to the
+        returned digest. Local code raises ``ReleasePreservationError``.
+        """
+        installed_dir, installed_metadata = self._installed_metadata(entry)
+        scanned = self._update_inventory(
+            entry,
+            installed_dir,
+            installed_metadata,
+        )
+        return scanned.sha256, self._preservation().approval_paths(scanned)
+
     def _apply_update_preservation(
         self,
         entry,
@@ -16775,18 +17010,10 @@ class ReleaseInstallUpdateStrategy:
     ):
         if installed_metadata is None:
             return {}
-        release_policy = getattr(entry.delivery, "release", None)
-        mutable_paths = list(
-            getattr(release_policy, "mutable_paths", []) or []
-        )
-        scanned = self._preservation().inventory(
-            installed_dir=installed_dir,
-            artifact_files=installed_metadata.artifact_files,
-            preserved_files=installed_metadata.preserved_files,
-            mutable_paths=mutable_paths,
-            operation="release_update",
-            tracked_changes=[],
-            untracked_files=[],
+        scanned = self._update_inventory(
+            entry,
+            installed_dir,
+            installed_metadata,
         )
         result = self._preservation().apply_overlay(
             scanned,
@@ -16794,6 +17021,13 @@ class ReleaseInstallUpdateStrategy:
             trigger=trigger,
             approved_inventory_sha256=approved_inventory_sha256,
         )
+        if result.preserved_paths:
+            Domoticz.Log(
+                "Carrying local plugin files into the new release of "
+                + entry.key
+                + ": "
+                + ", ".join(result.preserved_paths)
+            )
         return dict(result.preserved_files)
 
     def _apply_migration_preservation(
@@ -17072,6 +17306,9 @@ class ReleaseInstallUpdateStrategy:
             decision.trigger,
             operation,
             index_sequence=decision.index_sequence,
+            approved_inventory_sha256=(
+                decision.approved_inventory_sha256 or None
+            ),
         )
 
     def install(self, entry, release, trigger):
@@ -17161,11 +17398,7 @@ class ReleaseInstallUpdateStrategy:
         inventory = preflight.preservation_inventory
         approval_paths = []
         if isinstance(inventory, ReleasePreservationInventory):
-            approval_paths = sorted(
-                set(inventory.unknown_paths)
-                | set(inventory.tracked_changes)
-                | set(inventory.approval_required_paths)
-            )
+            approval_paths = self._preservation().approval_paths(inventory)
         if preflight.requires_confirmation and not downgrade_confirmed:
             return False, preflight.message or (
                 "Using the Release channel requires explicit downgrade "
@@ -17218,6 +17451,7 @@ class ReleaseManagementDecision:
     trigger: str = "manual"
     requires_confirmation: bool = False
     index_sequence: int = 0
+    approved_inventory_sha256: str = ""
 
 
 class ReleaseManagementCoordinator:
@@ -17226,6 +17460,13 @@ class ReleaseManagementCoordinator:
     OPERATIONS = {"install", "update", "status"}
     INSTALLED_MODES = {"absent", "git", "release"}
     TRIGGERS = {"manual", "automatic"}
+    BLOCKED_REASON_MESSAGES = {
+        "release_install_prefers_git": (
+            "This plugin is installed from a release, but its registry "
+            "entry now prefers Git. Remove and reinstall the plugin to use "
+            "Git."
+        ),
+    }
 
     def __init__(
         self,
@@ -17707,6 +17948,10 @@ class ReleaseManagementCoordinator:
             )
 
         policy = entry.delivery
+        if channel_preference == "keep_git" and installed_mode == "release":
+            # Files on disk win: a stale Git choice never runs Git commands
+            # in a release folder.
+            channel_preference = None
         if channel_preference == "keep_git":
             if not policy.git_supported:
                 return self._decision(
@@ -17733,6 +17978,13 @@ class ReleaseManagementCoordinator:
             unavailable_reason = "release_entry_missing"
 
         if policy.preferred == "git" and channel_preference != "release":
+            if installed_mode == "release":
+                return self._decision(
+                    "blocked",
+                    "git_channel_preferred",
+                    reason="release_install_prefers_git",
+                    trigger=trigger,
+                )
             return self._git_decision(
                 operation,
                 installed_mode,
@@ -17828,7 +18080,10 @@ class ReleaseManagementCoordinator:
         if decision.route == "none":
             return True, decision.reason or "Plugin is current."
         if decision.route in {"blocked", "confirmation_required"}:
-            return False, decision.reason or decision.status
+            return False, self.BLOCKED_REASON_MESSAGES.get(
+                decision.reason,
+                decision.reason or decision.status,
+            )
         raise ValueError("Release management decision route is unsupported.")
 
     def _runtime_decision(self, entry, operation, trigger):
@@ -22184,6 +22439,9 @@ class BasePlugin:
                         + str(len(finalized_transactions))
                         + " release transaction(s) during startup."
                     )
+                self.converge_release_channel_preferences(
+                    finalized_transactions
+                )
             except Exception as error:
                 Domoticz.Error(
                     "Release transaction startup recovery failed: "
@@ -22811,6 +23069,31 @@ class BasePlugin:
             )
         return ""
 
+    def converge_release_channel_preferences(self, transactions):
+        """Replace a stale keep_git choice once a release survived restart."""
+        for transaction in transactions:
+            if transaction.phase != "release_managed":
+                continue
+            try:
+                metadata = self.install_metadata_service.read(
+                    transaction.paths.live_code
+                )
+                identity = getattr(metadata, "repository_identity", "")
+                stale = bool(identity) and (
+                    self.channel_preference_service.get(identity)
+                    == "keep_git"
+                )
+            except (OSError, ValueError) as error:
+                Domoticz.Error(
+                    "Release channel preference could not be checked for "
+                    + transaction.plugin_key
+                    + ": "
+                    + str(error)
+                )
+                continue
+            if stale:
+                self._persist_channel_after_activation(identity, "release")
+
     def _release_operation_transaction(
         self,
         release_strategy,
@@ -22975,6 +23258,12 @@ class BasePlugin:
             installed_mode = context.get("installed_mode")
             if installed_mode == "absent":
                 raise RuntimeError("Plugin is not installed.")
+            if installed_mode == "release" and action == "update":
+                return self._execute_release_update_action(
+                    entry,
+                    context,
+                    confirmation_token,
+                )
 
             release = context.get("release")
             if (
@@ -23049,7 +23338,6 @@ class BasePlugin:
                 and (
                     migration_inventory.unknown_paths
                     or migration_inventory.tracked_changes
-                    or migration_inventory.approval_required_paths
                 )
             )
             target["requires_inventory_approval"] = (
@@ -23201,6 +23489,79 @@ class BasePlugin:
                 "message": str(error),
                 "restart_pending": False,
             }
+
+    def _execute_release_update_action(
+        self,
+        entry,
+        context,
+        confirmation_token,
+    ):
+        """Update a release install, approving changed packaged files once."""
+        coordinator = self.install_update_strategy
+        decision_context = dict(context)
+        index_sequence = decision_context.pop("index_sequence", 0)
+        decision_context.pop("error", None)
+        decision = replace(
+            coordinator.decide(
+                entry,
+                operation="update",
+                trigger="manual",
+                **decision_context,
+            ),
+            index_sequence=index_sequence,
+        )
+        if decision.route == "release_update":
+            inventory_sha256, approval_paths = (
+                coordinator.release_strategy.preflight_update(entry)
+            )
+            if approval_paths:
+                target = self._channel_action_target(
+                    entry,
+                    context,
+                    "release",
+                )
+                target["approval_paths"] = list(approval_paths)
+                confirmation, approved_digest = (
+                    self._release_action_confirmation(
+                        kind="release_update",
+                        action="update",
+                        plugin_key=entry.key,
+                        target=target,
+                        confirmation_token=confirmation_token,
+                        inventory_sha256=inventory_sha256,
+                        message=(
+                            "These packaged files were changed on this "
+                            "host: "
+                            + ", ".join(approval_paths)
+                            + ". Carry these exact changes into the new "
+                            "release?"
+                        ),
+                    )
+                )
+                if confirmation is not None:
+                    return confirmation
+                decision = replace(
+                    decision,
+                    approved_inventory_sha256=approved_digest,
+                )
+        success, message = coordinator.execute(entry, decision)
+        if not success:
+            raise RuntimeError(message or "Plugin update failed.")
+        return {
+            "status": "success",
+            "message": message,
+            "restart_pending": decision.route == "release_update",
+        }
+
+    def _manual_update_uses_release_action(self, entry, plugin_dir):
+        """Return whether manual Update needs the confirmable release path."""
+        if entry.key == self.get_current_plugin_folder():
+            return False
+        if os.path.lexists(
+            os.path.join(plugin_dir, InstallMetadataService.FILE_NAME)
+        ):
+            return True
+        return self._manual_update_uses_release_migration(entry)
 
     def _manual_update_uses_release_migration(self, entry):
         """Return whether the current manual Update route changes channel."""
@@ -23541,7 +23902,10 @@ class BasePlugin:
                         "message": local_override_git_error,
                     })
                     return
-                if self._manual_update_uses_release_migration(entry):
+                if self._manual_update_uses_release_action(
+                    entry,
+                    plugin_dir,
+                ):
                     confirmation_token = payload.get(
                         "confirmation_token",
                         "",

@@ -709,3 +709,95 @@ def test_dirty_git_checkout_is_blocked_before_download_or_transaction(
     assert http.calls == []
     assert dependencies.calls == []
     assert (repository / ".git").is_dir()
+
+
+def install_live_release(plugin_core_module, plugin, strategy, manager):
+    entry = plugin.get_registry_entry("ExamplePlugin")
+    assert strategy.install(
+        entry,
+        descriptor(plugin_core_module),
+        "manual",
+    )[0] is True
+    live_code = Path(plugin.get_host().plugins_dir()) / "ExamplePlugin"
+    os.replace(manager.transaction.paths.staged_code, live_code)
+    return entry, live_code
+
+
+def next_release(plugin_core_module):
+    current = descriptor(plugin_core_module)
+    return replace(
+        current,
+        revision=3,
+        release_id="github:owner/example-plugin:v3.0.0",
+        supersedes=(current.release_id,),
+        version="3.0.0",
+        tag="v3.0.0",
+    )
+
+
+@pytest.mark.parametrize("trigger", ["automatic", "manual"])
+def test_release_update_carries_runtime_plugin_data_without_challenge(
+    plugin_core_module, tmp_path, trigger
+):
+    plugin, strategy, manager, _http, _dependencies = make_strategy(
+        plugin_core_module, tmp_path
+    )
+    entry, live_code = install_live_release(
+        plugin_core_module,
+        plugin,
+        strategy,
+        manager,
+    )
+    (live_code / "config.txt").write_bytes(b"zipcode = 1234AB\n")
+    (live_code / "gc_cache_7.json").write_bytes(b"heartbeat 1\n")
+    service = strategy._preservation()
+    scan_then_copy = service.apply_overlay
+
+    def heartbeat_between_scan_and_copy(inventory_result, **arguments):
+        (live_code / "gc_cache_7.json").write_bytes(b"heartbeat 2\n")
+        return scan_then_copy(inventory_result, **arguments)
+
+    service.apply_overlay = heartbeat_between_scan_and_copy
+
+    success, message = strategy.update(
+        entry,
+        next_release(plugin_core_module),
+        trigger,
+    )
+
+    assert success is True, message
+    staged_code = Path(manager.transaction.paths.staged_code)
+    assert (staged_code / "config.txt").read_bytes() == b"zipcode = 1234AB\n"
+    assert (staged_code / "gc_cache_7.json").read_bytes() == b"heartbeat 2\n"
+    metadata = plugin.install_metadata_service.read(staged_code)
+    assert metadata.preserved_files == {
+        "config.txt": hashlib.sha256(b"zipcode = 1234AB\n").hexdigest(),
+        "gc_cache_7.json": hashlib.sha256(b"heartbeat 2\n").hexdigest(),
+    }
+
+
+@pytest.mark.parametrize("trigger", ["automatic", "manual"])
+def test_release_update_refuses_local_code_before_activation(
+    plugin_core_module, tmp_path, trigger
+):
+    plugin, strategy, manager, _http, _dependencies = make_strategy(
+        plugin_core_module, tmp_path
+    )
+    entry, live_code = install_live_release(
+        plugin_core_module,
+        plugin,
+        strategy,
+        manager,
+    )
+    (live_code / "helper.py").write_text("# local\n", encoding="utf-8")
+
+    success, message = strategy.update(
+        entry,
+        next_release(plugin_core_module),
+        trigger,
+    )
+
+    assert success is False
+    assert "never carried" in message
+    assert manager.calls[-1][0] == "abort"
+    assert "activate" not in [call[0] for call in manager.calls[3:]]

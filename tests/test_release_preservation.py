@@ -200,8 +200,10 @@ def test_prior_preserved_file_is_carried_only_when_its_audit_hash_matches(
     assert (staged / "runtime/state.json").read_bytes() == state
 
 
-def test_changed_prior_preserved_file_requires_a_new_exact_manual_inventory(
-    plugin_core_module, tmp_path
+@pytest.mark.parametrize("mutable_paths", [["runtime"], []])
+@pytest.mark.parametrize("trigger", ["automatic", "manual"])
+def test_changed_prior_preserved_data_is_carried_without_approval(
+    plugin_core_module, tmp_path, mutable_paths, trigger
 ):
     state = b'{"counter": 8}\n'
     source, staged, artifact_files = basic_install(
@@ -213,46 +215,37 @@ def test_changed_prior_preserved_file_requires_a_new_exact_manual_inventory(
         service,
         source,
         artifact_files,
-        mutable_paths=["runtime"],
+        mutable_paths=mutable_paths,
         preserved_files={"runtime/state.json": sha256(b'{"counter": 7}\n')},
     )
 
-    assert scanned.unknown_paths == ["runtime/state.json"]
-    assert_blocked(
-        plugin_core_module,
-        "inventory_approval_required",
-        lambda: apply_overlay(service, scanned, staged),
-        paths=["runtime/state.json"],
-    )
+    result = apply_overlay(service, scanned, staged, trigger=trigger)
 
-    result = apply_overlay(
-        service,
-        scanned,
-        staged,
-        trigger="manual",
-        approved_inventory_sha256=scanned.sha256,
-    )
+    assert scanned.unknown_paths == []
     assert result.preserved_files == {"runtime/state.json": sha256(state)}
+    assert (staged / "runtime/state.json").read_bytes() == state
 
 
-def test_automatic_replacement_blocks_unknown_local_file(
+def test_automatic_replacement_blocks_changed_packaged_file(
     plugin_core_module, tmp_path
 ):
     source, staged, artifact_files = basic_install(
         tmp_path,
         source_extra={"runtime/state.json": b"local state\n"},
     )
+    (source / "README.md").write_bytes(b"Local rewrite\n")
     service = make_service(plugin_core_module)
     scanned = inventory(service, source, artifact_files)
 
-    assert scanned.unknown_paths == ["runtime/state.json"]
+    assert scanned.unknown_paths == ["README.md"]
     assert_blocked(
         plugin_core_module,
         "unknown_local_paths",
         lambda: apply_overlay(service, scanned, staged),
-        paths=["runtime/state.json"],
+        paths=["README.md"],
     )
     assert not (staged / "runtime/state.json").exists()
+    assert (staged / "README.md").read_bytes() == b"New release\n"
 
 
 def test_manual_replacement_shows_exact_inventory_before_approval(
@@ -262,15 +255,18 @@ def test_manual_replacement_shows_exact_inventory_before_approval(
         tmp_path,
         source_extra={"runtime/state.json": b"local state\n"},
     )
+    (source / "README.md").write_bytes(b"Local rewrite\n")
     service = make_service(plugin_core_module)
     scanned = inventory(service, source, artifact_files)
 
     assert len(scanned.sha256) == 64
-    assert scanned.entries["runtime/state.json"].sha256 == sha256(
-        b"local state\n"
+    assert scanned.entries["README.md"].sha256 == sha256(b"Local rewrite\n")
+    assert scanned.entries["README.md"].size == len(b"Local rewrite\n")
+    assert scanned.entries["README.md"].classification == "modified_artifact"
+    assert scanned.entries["runtime/state.json"].classification == (
+        "local_data"
     )
-    assert scanned.entries["runtime/state.json"].size == len(b"local state\n")
-    assert scanned.entries["runtime/state.json"].classification == "unknown"
+    assert service.approval_paths(scanned) == ["README.md"]
     assert_blocked(
         plugin_core_module,
         "inventory_approval_required",
@@ -280,7 +276,7 @@ def test_manual_replacement_shows_exact_inventory_before_approval(
             staged,
             trigger="manual",
         ),
-        paths=["runtime/state.json"],
+        paths=["README.md"],
     )
 
 
@@ -291,6 +287,7 @@ def test_manual_approval_must_match_the_exact_inventory_digest(
         tmp_path,
         source_extra={"runtime/state.json": b"local state\n"},
     )
+    (source / "README.md").write_bytes(b"Local rewrite\n")
     service = make_service(plugin_core_module)
     scanned = inventory(service, source, artifact_files)
 
@@ -304,7 +301,7 @@ def test_manual_approval_must_match_the_exact_inventory_digest(
             trigger="manual",
             approved_inventory_sha256="0" * 64,
         ),
-        paths=["runtime/state.json"],
+        paths=["README.md"],
     )
     assert not (staged / "runtime/state.json").exists()
 
@@ -332,7 +329,10 @@ def test_exact_manual_approval_carries_unknown_noncode_path(
     assert (staged / "runtime/notes.txt").read_bytes() == contents
 
 
-@pytest.mark.parametrize("mutation", ["modify", "add", "replace-with-link"])
+@pytest.mark.parametrize(
+    "mutation",
+    ["modify", "add-code", "replace-with-link"],
+)
 def test_approved_inventory_is_revalidated_immediately_before_copy(
     plugin_core_module, tmp_path, mutation
 ):
@@ -340,12 +340,13 @@ def test_approved_inventory_is_revalidated_immediately_before_copy(
         tmp_path,
         source_extra={"runtime/state.json": b"first\n"},
     )
+    (source / "README.md").write_bytes(b"Local rewrite\n")
     service = make_service(plugin_core_module)
     scanned = inventory(service, source, artifact_files)
     if mutation == "modify":
-        (source / "runtime/state.json").write_bytes(b"second\n")
-    elif mutation == "add":
-        (source / "runtime/extra.json").write_bytes(b"new path\n")
+        (source / "README.md").write_bytes(b"Second rewrite\n")
+    elif mutation == "add-code":
+        (source / "runtime/extra.py").write_bytes(b"print('late')\n")
     else:
         (source / "runtime/state.json").unlink()
         (source / "runtime/state.json").symlink_to(tmp_path / "outside")
@@ -362,7 +363,7 @@ def test_approved_inventory_is_revalidated_immediately_before_copy(
         ),
     )
     assert not (staged / "runtime/state.json").exists()
-    assert not (staged / "runtime/extra.json").exists()
+    assert not (staged / "runtime/extra.py").exists()
 
 
 def test_inventory_digest_is_stable_and_content_bound(
@@ -372,14 +373,20 @@ def test_inventory_digest_is_stable_and_content_bound(
         tmp_path,
         source_extra={"runtime/state.json": b"first\n"},
     )
+    (source / "README.md").write_bytes(b"Local rewrite\n")
     service = make_service(plugin_core_module)
 
     first = inventory(service, source, artifact_files)
     unchanged = inventory(service, source, artifact_files)
     (source / "runtime/state.json").write_bytes(b"second\n")
+    (source / "runtime/cache.json").write_bytes(b"new data\n")
+    data_churn = inventory(service, source, artifact_files)
+    (source / "README.md").write_bytes(b"Second rewrite\n")
     changed = inventory(service, source, artifact_files)
 
     assert first.sha256 == unchanged.sha256
+    assert data_churn.sha256 == first.sha256
+    assert "runtime/cache.json" in data_churn.entries
     assert changed.sha256 != first.sha256
 
 
@@ -1063,6 +1070,7 @@ def test_apply_is_all_or_nothing_when_late_inventory_revalidation_fails(
             "runtime/z.json": b"last\n",
         },
     )
+    (source / "README.md").write_bytes(b"Local rewrite\n")
     service = make_service(plugin_core_module)
     scanned = inventory(
         service,
@@ -1070,12 +1078,18 @@ def test_apply_is_all_or_nothing_when_late_inventory_revalidation_fails(
         artifact_files,
         mutable_paths=["runtime"],
     )
-    (source / "runtime/z.json").write_bytes(b"changed\n")
+    (source / "README.md").write_bytes(b"Changed after approval\n")
 
     assert_blocked(
         plugin_core_module,
         "inventory_changed",
-        lambda: apply_overlay(service, scanned, staged),
+        lambda: apply_overlay(
+            service,
+            scanned,
+            staged,
+            trigger="manual",
+            approved_inventory_sha256=scanned.sha256,
+        ),
     )
     assert not (staged / "runtime/a.json").exists()
     assert not (staged / "runtime/z.json").exists()
@@ -1095,3 +1109,262 @@ def test_preservation_rejects_unknown_operation(plugin_core_module, tmp_path):
             operation="in_place_patch",
         ),
     )
+
+
+def make_classifier(plugin_core_module, artifact_files, preserved_files=None):
+    return plugin_core_module.ReleaseLocalPathClassifier(
+        artifact_files,
+        preserved_files or {},
+    )
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    ["plugin.py", "lib/Helper.PY", "native/LIB.So", "tools/Run.Ps1"],
+)
+def test_local_path_classifier_folds_executable_suffix_case(
+    plugin_core_module, relative_path
+):
+    classifier = make_classifier(plugin_core_module, {})
+
+    assert classifier.is_code(relative_path)
+    assert classifier.classify(relative_path, sha256(b"x")) == "local_code"
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    ["config.txt", "gc_cache_1.json", "token.PY.txt", "py", "data/.py.bak"],
+)
+def test_local_path_classifier_treats_non_code_suffix_as_local_data(
+    plugin_core_module, relative_path
+):
+    classifier = make_classifier(plugin_core_module, {})
+
+    assert not classifier.is_code(relative_path)
+    assert classifier.classify(relative_path, sha256(b"x")) == "local_data"
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "ignored"),
+    [
+        ("__pycache__/plugin.cpython-313.pyc", True),
+        ("lib/__PYCACHE__/helper.pyc", True),
+        (".mypy_cache/3.13/cache.json", True),
+        ("lib/helper.pyc", False),
+        ("pycache/notes.txt", False),
+    ],
+)
+def test_local_path_classifier_ignores_only_disposable_cache_directories(
+    plugin_core_module, relative_path, ignored
+):
+    assert (
+        plugin_core_module.ReleaseLocalPathClassifier.is_ignored(relative_path)
+        is ignored
+    )
+
+
+def test_local_path_classifier_detects_artifact_and_modified_artifact(
+    plugin_core_module,
+):
+    classifier = make_classifier(
+        plugin_core_module,
+        {
+            "plugin.py": sha256(OLD_PLUGIN),
+            "README.md": sha256(b"Old release\n"),
+        },
+    )
+
+    assert classifier.classify("plugin.py", sha256(OLD_PLUGIN)) == "artifact"
+    assert classifier.classify("README.md", sha256(b"Old release\n")) == (
+        "artifact"
+    )
+    assert classifier.classify("plugin.py", sha256(NEW_PLUGIN)) == (
+        "modified_artifact"
+    )
+    assert classifier.classify("README.md", sha256(b"edited\n")) == (
+        "modified_artifact"
+    )
+
+
+def test_local_path_classifier_keeps_carried_data_local_even_over_packaged_path(
+    plugin_core_module,
+):
+    classifier = make_classifier(
+        plugin_core_module,
+        {
+            "config/settings.json": sha256(OLD_DEFAULT),
+            "plugin.py": sha256(OLD_PLUGIN),
+        },
+        {
+            "config/settings.json": sha256(LOCAL_SETTINGS),
+            "plugin.py": sha256(NEW_PLUGIN),
+        },
+    )
+
+    assert classifier.classify(
+        "config/settings.json",
+        sha256(b"rewritten at runtime\n"),
+    ) == "local_data"
+    assert classifier.classify("plugin.py", sha256(b"tampered")) == (
+        "modified_artifact"
+    )
+
+
+GARBAGE_RUNTIME_FILES = {
+    "config.txt": b"[settings]\nzipcode = 1234AB\n",
+    "gc_cache_7.json": b'{"pickups": []}\n',
+    "gc_burgerportaal_token.txt": b"token\n",
+}
+
+
+@pytest.mark.parametrize("trigger", ["automatic", "manual"])
+def test_release_update_carries_plugin_data_without_approval(
+    plugin_core_module, tmp_path, trigger
+):
+    source, staged, artifact_files = basic_install(
+        tmp_path,
+        source_extra=GARBAGE_RUNTIME_FILES,
+    )
+    service = make_service(plugin_core_module)
+    scanned = inventory(service, source, artifact_files)
+
+    result = apply_overlay(service, scanned, staged, trigger=trigger)
+
+    assert scanned.unknown_paths == []
+    assert service.approval_paths(scanned) == []
+    assert {
+        path: entry.classification
+        for path, entry in scanned.entries.items()
+    } == dict.fromkeys(GARBAGE_RUNTIME_FILES, "local_data")
+    assert result.preserved_files == {
+        path: sha256(contents)
+        for path, contents in sorted(GARBAGE_RUNTIME_FILES.items())
+    }
+    for path, contents in GARBAGE_RUNTIME_FILES.items():
+        assert (staged / path).read_bytes() == contents
+
+
+def test_plugin_data_rewritten_between_scan_and_copy_carries_latest_bytes(
+    plugin_core_module, tmp_path
+):
+    source, staged, artifact_files = basic_install(
+        tmp_path,
+        source_extra={
+            "gc_cache_7.json": b"heartbeat 1\n",
+            "tmp/download.part": b"partial\n",
+        },
+    )
+    service = make_service(plugin_core_module)
+    scanned = inventory(service, source, artifact_files)
+    (source / "gc_cache_7.json").write_bytes(b"heartbeat 2, longer\n")
+    (source / "tmp/download.part").unlink()
+    (source / "tmp/new.json").write_bytes(b"appeared\n")
+
+    result = apply_overlay(service, scanned, staged)
+
+    assert (staged / "gc_cache_7.json").read_bytes() == (
+        b"heartbeat 2, longer\n"
+    )
+    assert not (staged / "tmp/download.part").exists()
+    assert (staged / "tmp/new.json").read_bytes() == b"appeared\n"
+    assert result.preserved_files == {
+        "gc_cache_7.json": sha256(b"heartbeat 2, longer\n"),
+        "tmp/new.json": sha256(b"appeared\n"),
+    }
+
+
+def test_plugin_data_that_keeps_changing_fails_cleanly_and_retryably(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    source, staged, artifact_files = basic_install(
+        tmp_path,
+        source_extra={"gc_cache_7.json": b"heartbeat\n"},
+    )
+    service = make_service(plugin_core_module)
+    monkeypatch.setattr(service, "SETTLE_DELAY_SECONDS", 0)
+    scanned = inventory(service, source, artifact_files)
+    original = service._hash_regular_file
+    reads = []
+
+    def churning(node, *, include_contents=False):
+        if include_contents and node.relative_path == "gc_cache_7.json":
+            reads.append(node.relative_path)
+            raise plugin_core_module.ReleasePreservationError(
+                "unsafe_preserved_path",
+                "A preserved file changed while being read.",
+                [node.relative_path],
+            )
+        return original(node, include_contents=include_contents)
+
+    monkeypatch.setattr(service, "_hash_regular_file", churning)
+
+    error = assert_blocked(
+        plugin_core_module,
+        "inventory_changed",
+        lambda: apply_overlay(service, scanned, staged),
+        paths=["gc_cache_7.json"],
+    )
+    assert "try again" in str(error)
+    assert len(reads) == service.SETTLE_ATTEMPTS
+    assert not (staged / "gc_cache_7.json").exists()
+
+
+def test_inventory_rereads_plugin_data_rewritten_while_it_is_hashed(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    source, _, artifact_files = basic_install(
+        tmp_path,
+        source_extra={"gc_cache_7.json": b"heartbeat 1\n"},
+    )
+    service = make_service(plugin_core_module)
+    monkeypatch.setattr(service, "SETTLE_DELAY_SECONDS", 0)
+    original = service._hash_regular_file
+    interrupted = []
+
+    def rewrite_once(node, *, include_contents=False):
+        if node.relative_path == "gc_cache_7.json" and not interrupted:
+            interrupted.append(node.relative_path)
+            (source / "gc_cache_7.json").write_bytes(b"heartbeat 2\n")
+            raise plugin_core_module.ReleasePreservationError(
+                "unsafe_preserved_path",
+                "A preserved file changed while being read.",
+                [node.relative_path],
+            )
+        return original(node, include_contents=include_contents)
+
+    monkeypatch.setattr(service, "_hash_regular_file", rewrite_once)
+
+    scanned = inventory(service, source, artifact_files)
+
+    assert interrupted == ["gc_cache_7.json"]
+    assert scanned.entries["gc_cache_7.json"].sha256 == sha256(
+        b"heartbeat 2\n"
+    )
+
+
+@pytest.mark.parametrize("trigger", ["automatic", "manual"])
+def test_release_update_refuses_local_code_for_every_trigger(
+    plugin_core_module, tmp_path, trigger
+):
+    source, staged, artifact_files = basic_install(
+        tmp_path,
+        source_extra={
+            "config.txt": b"local config\n",
+            "lib/helper.py": b"print('local')\n",
+        },
+    )
+    service = make_service(plugin_core_module)
+
+    error = assert_blocked(
+        plugin_core_module,
+        "unsafe_preserved_path",
+        lambda: apply_overlay(
+            service,
+            inventory(service, source, artifact_files),
+            staged,
+            trigger=trigger,
+        ),
+        paths=["lib/helper.py"],
+    )
+    assert "never carried" in str(error)
+    assert not (staged / "config.txt").exists()

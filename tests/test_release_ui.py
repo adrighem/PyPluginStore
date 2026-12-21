@@ -332,14 +332,25 @@ def test_release_update_action_does_not_require_dot_git(
     calls = []
     responses = []
 
+    class ReleaseStrategy:
+        def preflight_update(self, entry):
+            calls.append(("preflight", entry.key))
+            return "5" * 64, []
+
     class ReleaseCoordinator:
-        def update(
-            self,
-            entry,
-            queue_on_lock=True,
-            trigger="manual",
-        ):
-            calls.append((entry.key, queue_on_lock, trigger))
+        release_strategy = ReleaseStrategy()
+
+        def decide(self, entry, *, operation, trigger, **context):
+            calls.append(("decide", entry.key, operation, trigger))
+            assert context["installed_mode"] == "release"
+            return plugin_core_module.ReleaseManagementDecision(
+                route="release_update",
+                status="available",
+                trigger=trigger,
+            )
+
+        def execute(self, entry, decision):
+            calls.append(("execute", entry.key, decision.route))
             return True, "Release v2.0.0 staged; restart required."
 
     plugin.install_update_strategy = ReleaseCoordinator()
@@ -347,9 +358,14 @@ def test_release_update_action_does_not_require_dot_git(
 
     plugin.handleApiCommand({"action": "update", "plugin_key": PLUGIN_KEY})
 
-    assert calls == [(PLUGIN_KEY, True, "manual")]
+    assert calls == [
+        ("decide", PLUGIN_KEY, "update", "manual"),
+        ("preflight", PLUGIN_KEY),
+        ("execute", PLUGIN_KEY, "release_update"),
+    ]
     assert responses[0]["status"] == "success"
     assert responses[0]["plugin_key"] == PLUGIN_KEY
+    assert responses[0]["restart_pending"] is True
     assert "restart required" in responses[0]["message"].lower()
 
 
