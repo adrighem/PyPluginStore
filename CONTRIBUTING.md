@@ -1,5 +1,34 @@
+# Contributing to PyPluginStore
+
+This guide is for plugin authors who want their plugin listed in the store, and
+for people who work on PyPluginStore itself. For installing and using the
+store, see the [README](README.md).
+
+- [Register a plugin](#register-a-plugin)
+- [Registry maintenance](#registry-maintenance) and [theme registry maintenance](#theme-registry-maintenance)
+- [Release index maintenance](#release-index-maintenance)
+- [Development setup](#development-setup)
+- [Releases](#releases)
+
+## Register a plugin
+
 To add a plugin, open a pull request with one complete registry-v2 package
 record and its certified Domoticz identity.
+
+Before opening a pull request:
+
+1. Keep `plugin.py` at the repository root and use a stable Domoticz plugin key.
+2. Use a canonical, credential-free HTTPS repository URL and identify its branch.
+3. Record Linux, Windows, both, or unknown platform support.
+4. Add one complete registry-v2 package record to the `packages` array in `registry.json`. Choose a delivery option from [Plugin Delivery Options](#plugin-delivery-options).
+5. Follow the schema, identity, and delivery-policy guidance in [Registry maintenance](#registry-maintenance).
+
+CI validates the repository, root `plugin.py`, and exact Domoticz key. For a
+package with `delivery.preferred` set to `"release"`, it validates the indexed
+release archive instead. The weekly or manually triggered registry scan
+(Sundays, `scan_plugins.yml`) refreshes repository metadata and accepted
+Releases, then opens a separate pull request for review. Merging another
+registry edit does not itself refresh repository timestamps.
 
 ## Plugin Delivery Options
 
@@ -138,33 +167,33 @@ The public registry format supports the following fields within the `packages` a
 | `repository.branch` | String | Yes | Active development or build branch to monitor. |
 | `repository.previous_identities` | Array | No | Reviewed lowercase `host/owner/repository` identities this repository had before a forge rename (for example `github.com/owner/old-name`). Omit unless the repository was renamed. |
 | `platforms` | Array | Yes | Target operating systems. Supported: `"linux"`, `"windows"`. Empty `[]` means unknown. |
+| `requires_python` | String | No | Python version the plugin needs, as a version specifier such as `">=3.10"`. The store shows a Python badge when the Domoticz Python does not satisfy it. |
 | `delivery` | Object | Yes | Delivery policy setting rules for updates and channels. |
 | `delivery.preferred` | String | Yes | Preferred channel. One of: `"git"` (stay on Git branch), `"release"` (use release artifacts), `"release_if_indexed"` (use release if available, fallback to Git). |
 | `delivery.git_supported` | Boolean | Yes | Explicitly denotes if Git branch-based installs are permitted. |
 | `delivery.release` | Object | No | Release-specific policy configuration. Required if `preferred` is `"release"` or `"release_if_indexed"`. |
-| `delivery.release.provider` | String | Yes | The forge host adapter. Supported: `"github"`, `"gitlab"`, `"codeberg"`, `"gitea"`, `"generic"`. |
+| `delivery.release.provider` | String | Yes | The forge host adapter. Must match the repository host: `"github"` for github.com, `"gitlab"` for gitlab.com, `"codeberg"` for codeberg.org. |
 | `delivery.release.channel` | String | Yes | Channel restriction. Currently only `"stable"` is supported. |
-| `delivery.release.tag_pattern` | String | No | Regex matching eligible stable tag names. Defaults to `^v?[0-9]+(?:\.[0-9]+){1,3}$`. |
-| `delivery.release.artifact` | String | No | Asset to download. Supported: `"source_zip"`, `"attached_zip"`, `"manifest_zip"`. |
-| `delivery.release.source_path` | String | No | Directory path within the extracted ZIP containing `plugin.py` (defaults to `"."`). |
-| `delivery.release.mutable_paths` | Array | No | Relative non-code file/folder paths that ship in the release but may be changed on the host (e.g. a packaged default config); the local version replaces the packaged one on update. Files the plugin creates itself (config, caches, tokens) are carried automatically and need no entry. |
-| `delivery.release.allowed_origins` | Array | No | List of allowed domain origins for remote ZIP downloads (used only by `"generic"` provider). |
-| `delivery.release.api_base` | String | No | Custom API base URL for self-hosted instances (Gitea/Forgejo). |
-| `delivery.release.web_base` | String | No | Custom web URL base for self-hosted instances (Gitea/Forgejo). |
-| `delivery.release.release_page_size` | Integer | No | Count of releases to fetch per API call. |
-| `delivery.release.manifest_url` | String | No | Strict HTTPS URL pointing to the dynamic manifest metadata (used only by `"generic"` provider). |
-| `delivery.release.asset_name` | String | No | Exact filename of the attached ZIP asset (used only by `"attached_zip"` artifact). |
-| `delivery.release.asset_pattern` | String | No | Regex pattern matching the attached ZIP filename to select (used only by `"attached_zip"` artifact). |
-| `delivery.release.allow_automatic_git_migration` | Boolean | No | Indicates if existing Git checkouts are eligible for automatic Release transition. |
-| `delivery.release.manifest_path` | String | No | Custom subpath within the ZIP to verify the generic manifest, if applicable. |
-| `annotations` | Object | No | Optional dictionary mapping metadata tags or maintainer notes for reference. |
+| `delivery.release.tag_pattern` | String | Yes | Regex matching eligible stable tag names. The standard value is `^v?[0-9]+(?:\.[0-9]+){1,3}$`. |
+| `delivery.release.artifact` | String | Yes | Archive to download. `"source_zip"` is the forge's source archive of the tag; `"asset_zip"` is a ZIP attached to the release. |
+| `delivery.release.source_path` | String | Yes | Directory path within the extracted ZIP containing `plugin.py`. Use `"."` for the root. |
+| `delivery.release.mutable_paths` | Array | Yes | Relative non-code file/folder paths that ship in the release but may be changed on the host (e.g. a packaged default config); the local version replaces the packaged one on update. Files the plugin creates itself (config, caches, tokens) are carried automatically and need no entry. Use `[]` when there are none. |
+| `delivery.release.asset_name` | String | No | Exact filename of the attached ZIP asset. Only with the `"asset_zip"` artifact, which needs either this or `asset_pattern`, not both. |
+| `delivery.release.asset_pattern` | String | No | Regex pattern matching the attached ZIP filename to select. Only with the `"asset_zip"` artifact. |
+| `annotations` | Object | No | Optional object for extra metadata. Not used by entries in the public registry today. |
 
-All delivery policies are explicit. GitHub, GitLab, and Codeberg packages
-normally use `release_if_indexed`, a stable-tag source-archive policy, and
-`git_supported: true`. Self-hosted Forgejo/Gitea records also require reviewed
-API and web bases. Generic HTTPS records require a strict versioned manifest
-URL and allowed origins. Unknown hosts stay Git-only until a provider policy is
-reviewed. See [Release and Git Management](docs/release_management.md).
+All delivery policies are explicit: CI rejects a `delivery.release` object that
+leaves out `provider`, `channel`, `tag_pattern`, `artifact`, `source_path`, or
+`mutable_paths`. GitHub, GitLab, and Codeberg packages normally use
+`release_if_indexed`, a stable-tag source-archive policy, and
+`git_supported: true`. A repository on any other host must stay Git-only
+(`"preferred": "git"` and no `release` object); CI rejects release delivery for
+it. See [Release and Git Management](docs/release_management.md).
+
+The release adapters also contain Gitea, Forgejo, and generic HTTPS manifest
+providers, with the fields `api_base`, `web_base`, `release_page_size`,
+`allowed_origins`, and `manifest_url`. The public registry validator does not
+accept those hosts yet, so do not use these fields in `registry.json`.
 
 Do not add keyed package objects, positional arrays, `owner`/`repo` aliases, or
 `plugin_key` to new public metadata. Those shapes exist only at explicit host
@@ -228,15 +257,15 @@ The theme registry format maps theme unique keys to objects with these fields:
 | Field | Type | Required | Explanation |
 | --- | --- | --- | --- |
 | `display_name` | String | Yes | Friendly display name shown in the Theme catalog. |
-| `author` | String | Yes | The username or name of the theme creator. |
-| `repository` | String | Yes | The name of the forge repository (e.g. `"domoticz-my-theme"`). |
-| `branch` | String | No | The clone or build reference branch (defaults to `master`). |
+| `author` | String | Yes | The GitHub user or organization that owns the theme repository. |
+| `repository` | String | Yes | The name of the GitHub repository (e.g. `"domoticz-my-theme"`). Themes are cloned from `https://github.com/<author>/<repository>`. |
+| `branch` | String | Yes | The branch to clone. |
 | `description` | String | Yes | Brief description of the theme features and enhancements. |
-| `target_dir` | String | Yes | Name of the install destination subdirectory in Domoticz `www/styles/`. |
-| `source_path` | String | No | Subdirectory containing Compiled stylesheets to load (defaults to `"."`). |
-| `entry_files` | Array | Yes | Ordered list of stylesheet filenames to load (e.g. `["custom.css"]`). |
-| `contains_javascript` | Boolean | Yes | Specifies if the theme bundles or runs custom UI scripting. |
-| `requires_restart` | String | Yes | Restart boundary directive. Typically `"first_install"`. |
+| `target_dir` | String | Yes | Name of the install destination subdirectory in Domoticz `www/styles/`. A plain folder name: no slashes and no leading dot. |
+| `source_path` | String | No | Subdirectory of the repository to install (defaults to `"."`). It must contain `custom.css`. The whole directory is copied, without `.git`. |
+| `entry_files` | Array | No | List of stylesheet filenames (defaults to `["custom.css"]`). Informational: the installer does not use it to select files. |
+| `contains_javascript` | Boolean | No | Set to `true` when the theme ships JavaScript (defaults to `false`). This flag puts the **JS** badge on the theme card. |
+| `requires_restart` | String | No | Restart hint, typically `"first_install"` (the default). |
 
 ### Update Times Field Reference (`update_times.json`)
 
@@ -249,8 +278,8 @@ The `update_times.json` file is a schema-validated cache of last updated timesta
 | `updates[].package_id` | String | Yes | Stable package identifier. |
 | `updates[].updated_at` | String | Yes | ISO 8601 UTC timestamp of the last observed update. |
 
-Themes are compiled and served directly from `www/styles/` in Domoticz. To support different theme structures and compilation needs without complex schema additions, the registry uses two optional configuration parameters:
-- `branch`: The checkout reference or build branch (defaults to `master`).
+Themes are compiled and served directly from `www/styles/` in Domoticz. To support different theme structures and compilation needs without complex schema additions, the registry uses two configuration parameters:
+- `branch`: The checkout reference or build branch. Required in `themes.json`; `themes_local.json` falls back to `master` when it is left out.
 - `source_path`: The directory in the checkout containing the installable files (defaults to `.`).
 
 ### Supported Developer Workflows
@@ -338,6 +367,19 @@ limited to explicit upgrade boundaries. Lagging installations retain their last
 trusted metadata pair and update the manager through its independent Git
 self-update path. PyPluginStore self-update stays Git-based and is intentionally
 outside the release index.
+
+## Development setup
+
+The runtime has no third-party dependencies. The tests need only `pytest`:
+
+```bash
+python -m pip install pytest
+python -m pytest -q
+```
+
+Many tests create Git repositories, so `git` must be installed. The frontend
+smoke test needs Node.js and is skipped without it. CI runs the suite on Ubuntu and Windows with the current Python 3
+release. Run it before submitting a code change.
 
 ## Generated plugin.py
 
