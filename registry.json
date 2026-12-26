@@ -2704,11 +2704,14 @@
     },
     {
       "package_id": "DomoticzTile",
-      "domoticz_key": "Tile",
-      "description": "Domoticz - Tile plugin",
+      "domoticz_key": "Life360",
+      "description": "Life360 (Tile) tracker distance. v2 needs new Life360 hardware and an access token",
       "repository": {
-        "url": "https://github.com/sydspost/Domoticz-Tile-plugin",
-        "branch": "main"
+        "url": "https://github.com/sydspost/Domoticz-Life360-Tile-plugin",
+        "branch": "main",
+        "previous_identities": [
+          "github.com/sydspost/domoticz-tile-plugin"
+        ]
       },
       "platforms": [
         "linux",
@@ -2725,7 +2728,8 @@
           "source_path": ".",
           "mutable_paths": []
         }
-      }
+      },
+      "requires_python": ">=3.11"
     },
     {
       "package_id": "Domoticz_Marstek_Modbus",
