@@ -409,6 +409,21 @@ def validate_release_archive(
     return True
 
 
+# Built-in Domoticz theme folders. Keep in sync with PROTECTED_THEMES in
+# plugin_core.py; tests/test_theme_management.py compares the two.
+PROTECTED_THEME_DIRS = frozenset(
+    {
+        "default",
+        "dark-th3me",
+        "element-dark",
+        "element-light",
+        "elemental",
+        "simple-blue",
+        "simple-gray",
+    }
+)
+
+
 def validate_theme_entry(key, data):
     if not isinstance(data, dict):
         raise ValueError(f"Theme '{key}' must be an object.")
@@ -425,6 +440,8 @@ def validate_theme_entry(key, data):
     target_dir = data["target_dir"]
     if target_dir in (".", "..") or target_dir.startswith(".") or "/" in target_dir or "\\" in target_dir:
         raise ValueError(f"Theme '{key}' target_dir '{target_dir}' is not a safe directory name.")
+    if target_dir.casefold() in PROTECTED_THEME_DIRS:
+        raise ValueError(f"Theme '{key}' target_dir '{target_dir}' is a built-in Domoticz theme and cannot be replaced.")
 
     if "source_path" in data:
         if not isinstance(data["source_path"], str):

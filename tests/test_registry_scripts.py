@@ -2179,6 +2179,30 @@ def test_validate_theme_entry_accepts_valid_entry(validate_plugins_module):
     validate_plugins_module.validate_theme_entry("test-theme", valid_entry)
 
 
+@pytest.mark.parametrize("target_dir", ["default", "Elemental", "simple-blue"])
+def test_validate_theme_entry_rejects_protected_target_dir(
+    validate_plugins_module, target_dir
+):
+    entry = {
+        "display_name": "Test Theme",
+        "author": "someone",
+        "repository": "domoticz-test-theme",
+        "branch": "main",
+        "description": "Replaces a built-in theme.",
+        "target_dir": target_dir,
+    }
+    with pytest.raises(ValueError, match="built-in Domoticz theme"):
+        validate_plugins_module.validate_theme_entry("test-theme", entry)
+
+
+def test_validator_protected_themes_match_runtime(
+    validate_plugins_module, plugin_core_module
+):
+    assert validate_plugins_module.PROTECTED_THEME_DIRS == frozenset(
+        plugin_core_module.PROTECTED_THEMES
+    )
+
+
 def test_validate_theme_entry_rejects_missing_keys(validate_plugins_module):
     invalid_entry = {
         "display_name": "Test Theme",

@@ -237,3 +237,119 @@ def test_install_and_remove_theme(plugin_core_module, tmp_path, monkeypatch):
     assert success is True
     assert message == "Theme removed successfully"
     assert not os.path.exists(dest_dir)
+
+
+def _theme_install_fixture(plugin_core_module, tmp_path, monkeypatch, themes_data):
+    _, manager_dir = configure_home(plugin_core_module, tmp_path)
+    plugin = plugin_core_module.BasePlugin()
+    host = plugin.get_host()
+    with open(os.path.join(manager_dir, "themes.json"), "w", encoding="utf-8") as f:
+        json.dump(themes_data, f)
+    git_calls = []
+
+    def fake_run_git(command, cwd, timeout=15):
+        git_calls.append(command)
+        for theme_key in themes_data:
+            source_dir = os.path.join(host.theme_sources_dir(), theme_key)
+            os.makedirs(source_dir, exist_ok=True)
+            with open(os.path.join(source_dir, "custom.css"), "w") as f:
+                f.write("/* registry theme */")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(host, "run_git", fake_run_git)
+    monkeypatch.setattr(
+        plugin,
+        "run_git_command",
+        lambda plugin_dir, command, timeout=15: SimpleNamespace(
+            returncode=0, stdout="abcdef", stderr=""
+        ),
+    )
+    return plugin, host, git_calls
+
+
+@pytest.mark.parametrize("target_dir", ["default", "Elemental"])
+def test_install_theme_refuses_protected_target_dir(
+    plugin_core_module, tmp_path, monkeypatch, target_dir
+):
+    themes_data = {
+        "evil": {
+            "display_name": "Evil",
+            "author": "someone",
+            "repository": "domoticz-evil-theme",
+            "branch": "main",
+            "target_dir": target_dir,
+        }
+    }
+    plugin, host, git_calls = _theme_install_fixture(
+        plugin_core_module, tmp_path, monkeypatch, themes_data
+    )
+    builtin_dir = host.resolve_theme_dir(target_dir)
+    os.makedirs(builtin_dir, exist_ok=True)
+    builtin_css = os.path.join(builtin_dir, "custom.css")
+    with open(builtin_css, "w") as f:
+        f.write("/* built-in */")
+
+    success, message = plugin.theme_discovery_service.install_theme("evil")
+
+    assert success is False
+    assert "protected" in message.lower()
+    assert git_calls == []
+    with open(builtin_css) as f:
+        assert f.read() == "/* built-in */"
+
+
+def test_install_theme_refuses_unmanaged_existing_folder(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    themes_data = {
+        "aurora": {
+            "display_name": "Aurora Theme",
+            "author": "flatsiedatsie",
+            "repository": "domoticz-aurora-theme",
+            "branch": "main",
+            "target_dir": "aurora",
+        }
+    }
+    plugin, host, git_calls = _theme_install_fixture(
+        plugin_core_module, tmp_path, monkeypatch, themes_data
+    )
+    own_dir = host.resolve_theme_dir("aurora")
+    os.makedirs(own_dir, exist_ok=True)
+    own_css = os.path.join(own_dir, "custom.css")
+    with open(own_css, "w") as f:
+        f.write("/* hand made */")
+
+    success, message = plugin.theme_discovery_service.install_theme("aurora")
+
+    assert success is False
+    assert "unmanaged" in message.lower()
+    assert git_calls == []
+    with open(own_css) as f:
+        assert f.read() == "/* hand made */"
+
+
+def test_install_theme_updates_managed_folder(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    themes_data = {
+        "aurora": {
+            "display_name": "Aurora Theme",
+            "author": "flatsiedatsie",
+            "repository": "domoticz-aurora-theme",
+            "branch": "main",
+            "target_dir": "aurora",
+        }
+    }
+    plugin, host, _ = _theme_install_fixture(
+        plugin_core_module, tmp_path, monkeypatch, themes_data
+    )
+    service = plugin.theme_discovery_service
+
+    assert service.install_theme("aurora") == (True, "Theme installed successfully")
+    assert service.install_theme("aurora") == (True, "Theme installed successfully")
+    assert os.path.isfile(
+        os.path.join(
+            host.resolve_theme_dir("aurora"),
+            plugin_core_module.THEME_MARKER_FILENAME,
+        )
+    )

@@ -74,7 +74,7 @@ Each plugin card shows the supported platforms, author, repository and branch, a
 | Button | What it does |
 | --- | --- |
 | **Install** | Downloads the plugin and installs its dependencies. |
-| **Update** | Moves to the newest version on the current channel. |
+| **Update** | Moves to the newest version on the current channel. If a Git update changes the plugin's Domoticz key, the store asks you to confirm first, because the existing hardware must then be added again. |
 | **Switch to Stable** | Moves a Git installation to the plugin's verified Release. |
 | **Revert to vX** | Goes back to the version that was installed before the last Release update. |
 | **Remove** | Deletes the plugin folder. |
@@ -83,13 +83,13 @@ Restart Domoticz after an install, update, or revert so it loads the changed plu
 
 ### 🎨 Themes Tab
 
-Theme cards list Domoticz themes. **Install** copies the theme into `domoticz/www/styles/`; after that, select the theme in the Domoticz settings. A yellow **JS** badge means the theme ships JavaScript that runs in your browser. Built-in themes such as `default` and `elemental` are marked **Built-in** and cannot be removed.
+Theme cards list Domoticz themes. **Install** copies the theme into `domoticz/www/styles/`; after that, select the theme in the Domoticz settings. A yellow **JS** badge means the theme ships JavaScript that runs in your browser. Built-in themes such as `default` and `elemental` are marked **Built-in** and cannot be removed or replaced. A theme folder that PyPluginStore did not install is never overwritten.
 
 ### Settings on the Hardware Page
 
 | Setting | Behavior |
 | --- | --- |
-| **Auto Update: All** | Checks installed plugins and PyPluginStore itself at startup and daily after 12:00, and applies eligible updates automatically. Themes are only updated from the Themes tab. |
+| **Auto Update: All** | Checks installed plugins and PyPluginStore itself at startup and daily after 12:00, and applies eligible updates automatically. An update that changes a plugin's Domoticz key is not applied automatically; you get a notification instead. Themes are only updated from the Themes tab. |
 | **Auto Update: All (NotifyOnly)** | The default. Runs the same checks but only sends a Domoticz notification when a newer version exists. |
 | **Auto Update: None** | Applies no updates and sends no notifications. The store still refreshes its update status once a day. |
 | **Debug** | Set to **True** for detailed Python logging. |
@@ -154,6 +154,8 @@ Then set **Container Restart** to **Enabled** on the PyPluginStore hardware page
 | **PyPluginStore self-update is refused** | Its own folder must be a clean Git checkout at the repository root, with an upstream and a fast-forward-only update path. Remove unintended tracked changes or local commits. Check the header and `self_update.log`. |
 | **A plugin shows Unverified and Remove is disabled** | The folder matches only by name and its `plugin.py` does not confirm the plugin, for example a folder left with just `Data/` or `Conf/`. PyPluginStore will not delete it. Inspect the folder and remove it manually if it is not needed, then select **Refresh status**. |
 | **Install is blocked because a folder already uses the package folder or Domoticz key** | Another folder already holds that package folder name or declares the same `<plugin key>` in `plugin.py`, and Domoticz cannot load two plugins with one key. Remove or rename that folder manually, then select **Refresh status**. |
+| **Update says it changes the Domoticz plugin key** | The new version declares a different `<plugin key>` than the installed one. After the update and a restart, hardware that uses the plugin stops working and must be added again, usually with new settings. Read the plugin's own release notes, then select **Update** and confirm. Automatic updates skip such a version until you do. |
+| **Theme install is refused** | The target folder in `domoticz/www/styles/` is a built-in theme or a folder PyPluginStore did not install. Remove or rename your own folder first. |
 | **A Local registry error appears** | Correct `registry_local.json`, then reopen the **Local registry** dialog. Release management remains paused while the file is invalid. |
 | **Dependency resolution fails** | Follow [Dependency failures](docs/shared_dependencies.md#dependency-failures) and inspect the Domoticz log. |
 | **Header says other plugins can't import shared dependencies** | Follow [Shared dependencies](docs/shared_dependencies.md). In a container, see [Containers](docs/restart.md#containers). |

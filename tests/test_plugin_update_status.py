@@ -695,12 +695,16 @@ def test_update_command_uses_detected_repository_folder(plugin_core_module, tmp_
     }
     assert all(cwd == plugin_dir for _, cwd in git_calls)
     safe_command = plugin.get_host().safe_git_command
-    assert [command for command, _ in git_calls[-5:]] == [
+    assert [command for command, _ in git_calls[-6:]] == [
         safe_command(
             ["git", "rev-parse", "--verify", "HEAD"],
             plugin_dir,
         ),
         safe_command(["git", "fetch", "origin"], plugin_dir),
+        safe_command(
+            ["git", "cat-file", "blob", "origin/master:plugin.py"],
+            plugin_dir,
+        ),
         safe_command(
             ["git", "diff", "--quiet", "HEAD...origin/master"],
             plugin_dir,
@@ -715,6 +719,151 @@ def test_update_command_uses_detected_repository_folder(plugin_core_module, tmp_
         ),
     ]
     assert status_calls == [("deCONZ", plugin_dir, False)]
+
+
+def _key_change_fixture(plugin_core_module, tmp_path, monkeypatch, incoming_key):
+    """Installed plugin with key OldKey whose fetched branch declares incoming_key."""
+    plugins_dir, _ = configure_home(plugin_core_module, tmp_path)
+    plugin_dir = plugins_dir / "Domoticz-Example"
+    (plugin_dir / ".git").mkdir(parents=True)
+    write_plugin_py(plugin_dir, key="OldKey", name="Example")
+    plugin = plugin_core_module.BasePlugin()
+    plugin.plugin_data = {
+        "Example": ["owner", "Domoticz-Example", "description", "master", ""],
+    }
+    git_calls = []
+    incoming_plugin_py = (
+        '"""\n<plugin key="' + incoming_key + '" name="Example">\n</plugin>\n"""\n'
+    ).encode("utf-8")
+
+    def fake_run(command, cwd=None, **kwargs):
+        git_calls.append(command)
+        if command[-2:] == ["remote", "-v"]:
+            return FakeGitResult(
+                stdout="origin\tgit@github.com:owner/Domoticz-Example.git (fetch)\n"
+            )
+        if command[-3:-1] == ["cat-file", "blob"]:
+            return FakeGitResult(stdout=incoming_plugin_py, stderr=b"")
+        if command[-3:] == ["rev-parse", "--verify", "origin/master"]:
+            return FakeGitResult(stdout="b" * 40 + "\n").as_bytes()
+        if command[-3:] == ["rev-parse", "--verify", "HEAD"]:
+            return FakeGitResult(stdout="a" * 40 + "\n")
+        return FakeGitResult()
+
+    notifications = []
+    monkeypatch.setattr(plugin_core_module.subprocess, "run", fake_run)
+    monkeypatch.setattr(plugin, "refresh_single_plugin_update_time", lambda *args, **kwargs: False)
+    monkeypatch.setattr(
+        plugin,
+        "refresh_single_plugin_update_status",
+        lambda plugin_key, actual_plugin_dir, fetch_first=True: "current",
+    )
+    monkeypatch.setattr(
+        plugin.release_dependency_service,
+        "rebuild_live",
+        lambda plugin_key, workflow_locked=False: (True, ""),
+    )
+    monkeypatch.setattr(
+        plugin,
+        "sendDomoticzNotification",
+        lambda subject, message: notifications.append((subject, message)),
+    )
+    return plugin, git_calls, notifications
+
+
+def _mutating_git_calls(git_calls):
+    return [
+        command
+        for command in git_calls
+        if "reset" in command or "checkout" in command
+    ]
+
+
+def test_manual_update_with_changed_plugin_key_requires_confirmation(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, git_calls, _ = _key_change_fixture(
+        plugin_core_module, tmp_path, monkeypatch, "NewKey"
+    )
+    responses = []
+    monkeypatch.setattr(plugin, "sendApiResponse", responses.append)
+
+    plugin.handleApiCommand({"action": "update", "plugin_key": "Example"})
+
+    assert responses[0]["status"] == "confirmation_required"
+    assert responses[0]["action"] == "update"
+    assert responses[0]["plugin_key"] == "Example"
+    challenge = responses[0]["challenge"]
+    assert "'OldKey'" in challenge["message"]
+    assert "'NewKey'" in challenge["message"]
+    assert _mutating_git_calls(git_calls) == []
+
+    plugin.handleApiCommand(
+        {
+            "action": "update",
+            "plugin_key": "Example",
+            "confirmation_token": challenge["token"],
+        }
+    )
+
+    assert responses[1]["status"] == "success"
+    assert any("reset" in command for command in git_calls)
+
+
+def test_key_change_confirmation_token_is_single_use(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, git_calls, _ = _key_change_fixture(
+        plugin_core_module, tmp_path, monkeypatch, "NewKey"
+    )
+    responses = []
+    monkeypatch.setattr(plugin, "sendApiResponse", responses.append)
+
+    plugin.handleApiCommand(
+        {
+            "action": "update",
+            "plugin_key": "Example",
+            "confirmation_token": "not-an-issued-token",
+        }
+    )
+
+    assert responses[0]["status"] == "error"
+    assert _mutating_git_calls(git_calls) == []
+
+
+def test_automatic_update_refuses_changed_plugin_key(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, git_calls, notifications = _key_change_fixture(
+        plugin_core_module, tmp_path, monkeypatch, "NewKey"
+    )
+    plugin.getInstalledPlugins(plugin.get_host().plugins_dir())
+
+    success, message = plugin.UpdatePythonPlugin(
+        "owner", "Domoticz-Example", "Example", trigger="automatic"
+    )
+
+    assert success is False
+    assert "'OldKey'" in message and "'NewKey'" in message
+    assert _mutating_git_calls(git_calls) == []
+    assert len(notifications) == 1
+    assert "Example" in notifications[0][0]
+
+
+def test_update_with_unchanged_plugin_key_needs_no_confirmation(
+    plugin_core_module, tmp_path, monkeypatch
+):
+    plugin, git_calls, notifications = _key_change_fixture(
+        plugin_core_module, tmp_path, monkeypatch, "OldKey"
+    )
+    responses = []
+    monkeypatch.setattr(plugin, "sendApiResponse", responses.append)
+
+    plugin.handleApiCommand({"action": "update", "plugin_key": "Example"})
+
+    assert responses[0]["status"] == "success"
+    assert any("reset" in command for command in git_calls)
+    assert notifications == []
 
 
 def test_update_command_refuses_registry_mismatch(plugin_core_module, tmp_path, monkeypatch):
