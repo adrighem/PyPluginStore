@@ -241,6 +241,12 @@ first, or remove and reinstall the plugin after adding the override. Likewise,
 a Release installation whose registry entry now prefers Git is not updated
 until it is reinstalled.
 
+A Git update is checked before it is applied: when the fetched `plugin.py`
+declares a different `<plugin key>` than the installed one, a manual **Update**
+asks for a one-use confirmation and an automatic update is skipped with a
+notification. Domoticz binds hardware to that key, so such an update leaves the
+existing hardware without its plugin until it is added again.
+
 Private repositories, forks, local/LAN repositories, and `registry_local.json`
 entries stay Git-managed. See [`registry_local.json` How-To](registry_local.md).
 

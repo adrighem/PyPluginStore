@@ -816,6 +816,37 @@ class HostRuntime:
             return self.handle_git_ownership_failure(result, actual_command, cwd, timeout)
         return result
 
+    def read_git_blob(self, cwd, object_name, timeout=15, max_bytes=4 * 1024 * 1024):
+        """Return the raw bytes of one Git blob, or None when unavailable.
+
+        Used to inspect a fetched file before it reaches the working tree.
+        The bytes are returned undecoded because plugin.py may declare its
+        own source encoding.
+        """
+        actual_command = self.safe_git_command(
+            ["git", "cat-file", "blob", object_name], cwd
+        )
+        environment = self.get_git_env()
+        environment["GIT_OPTIONAL_LOCKS"] = "0"
+        try:
+            completed = subprocess.run(
+                actual_command,
+                cwd=cwd,
+                env=environment,
+                capture_output=True,
+                timeout=timeout,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        contents = getattr(completed, "stdout", None)
+        if getattr(completed, "returncode", 1) != 0:
+            return None
+        if not isinstance(contents, bytes) or not contents:
+            return None
+        if len(contents) > max_bytes:
+            return None
+        return contents
+
     def run_git_read_only(self, command, cwd, timeout=15):
         """Run an inspection-only Git command without taking optional locks."""
         actual_command = self.safe_git_command(command, cwd)
@@ -1927,6 +1958,16 @@ PROTECTED_THEMES = {
     "simple-blue",
     "simple-gray",
 }
+THEME_MARKER_FILENAME = ".pypluginstore-theme.json"
+
+
+def is_protected_theme_dir(target_dir):
+    """Return True when target_dir names a built-in Domoticz theme folder.
+
+    The comparison ignores case because Windows and macOS file systems do.
+    """
+    folded = str(target_dir or "").casefold()
+    return any(folded == name.casefold() for name in PROTECTED_THEMES)
 RELEASE_PROVIDERS = {
     "codeberg",
     "forgejo",
@@ -14806,7 +14847,7 @@ class ThemeDiscoveryService:
                     continue
 
                 # Check if managed (has .pypluginstore-theme.json)
-                marker_path = os.path.join(theme_path, ".pypluginstore-theme.json")
+                marker_path = os.path.join(theme_path, THEME_MARKER_FILENAME)
                 is_managed = False
                 marker_data = {}
                 if os.path.isfile(marker_path):
@@ -14888,6 +14929,19 @@ class ThemeDiscoveryService:
         source_dir = os.path.join(host.theme_sources_dir(), theme_key)
         dest_dir = host.resolve_theme_dir(target_dir)
 
+        # Installing replaces dest_dir, so apply the same guards as removal
+        # before anything is cloned or deleted.
+        if is_protected_theme_dir(target_dir):
+            return False, "Cannot install over built-in protected themes"
+        if os.path.isdir(dest_dir) and not os.path.isfile(
+            os.path.join(dest_dir, THEME_MARKER_FILENAME)
+        ):
+            return False, (
+                "Refused to overwrite unmanaged local theme folder "
+                + target_dir
+                + ". Remove or rename that folder first."
+            )
+
         # 1. Clone source repo
         os.makedirs(host.theme_sources_dir(), exist_ok=True)
         repo_url = "https://github.com/" + entry.author + "/" + entry.repository
@@ -14932,7 +14986,7 @@ class ThemeDiscoveryService:
         shutil.copytree(resolved_src, dest_dir, symlinks=False, ignore=shutil.ignore_patterns(".git"))
 
         # 6. Write marker file
-        marker_path = os.path.join(dest_dir, ".pypluginstore-theme.json")
+        marker_path = os.path.join(dest_dir, THEME_MARKER_FILENAME)
         marker_data = {
             "theme_key": theme_key,
             "target_dir": target_dir,
@@ -14954,7 +15008,7 @@ class ThemeDiscoveryService:
         entry = registry.get(theme_key)
 
         target_dir = entry.target_dir if entry else theme_key
-        if target_dir in PROTECTED_THEMES:
+        if is_protected_theme_dir(target_dir):
             return False, "Cannot delete built-in protected themes"
 
         dest_dir = host.resolve_theme_dir(target_dir)
@@ -14962,7 +15016,7 @@ class ThemeDiscoveryService:
             return False, f"Theme directory {target_dir} not found"
 
         # Must be managed
-        marker_path = os.path.join(dest_dir, ".pypluginstore-theme.json")
+        marker_path = os.path.join(dest_dir, THEME_MARKER_FILENAME)
         if not os.path.isfile(marker_path):
             return False, "Refused to remove unmanaged local theme"
 
@@ -15787,16 +15841,68 @@ class GitInstallUpdateStrategy:
         Domoticz.Log("---Restarting Domoticz MAY BE REQUIRED to activate new plugins---")
         return True, ""
 
-    def update(self, entry, queue_on_lock=True):
+    def incoming_key_change(self, plugin_dir, branch):
+        """Describe a Domoticz key change waiting on the fetched branch.
+
+        Domoticz binds hardware to the <plugin key>. A commit that changes
+        the key leaves existing hardware without its plugin, so it must not
+        be applied silently. Returns None when both keys can be read and are
+        equal, and also when either key cannot be read: other checks own
+        missing or malformed plugin.py files.
+        """
+        host = self.plugin.get_host()
+        try:
+            with open(os.path.join(plugin_dir, "plugin.py"), "rb") as installed_file:
+                installed_key = certify_plugin_py(installed_file.read()).domoticz_key
+        except (OSError, ValueError):
+            return None
+        remote_ref = "origin/" + (branch or "master")
+        incoming_contents = host.read_git_blob(plugin_dir, remote_ref + ":plugin.py")
+        if incoming_contents is None:
+            return None
+        try:
+            incoming_key = certify_plugin_py(incoming_contents).domoticz_key
+        except ValueError:
+            return None
+        if incoming_key == installed_key:
+            return None
+        incoming_commit = ""
+        commit_result = host.run_git_read_only(
+            ["git", "rev-parse", "--verify", remote_ref], plugin_dir
+        )
+        if commit_result is not None and commit_result.returncode == 0:
+            incoming_commit = str(commit_result.stdout or "").strip()
+        return {
+            "installed_key": installed_key,
+            "incoming_key": incoming_key,
+            "incoming_commit": incoming_commit,
+        }
+
+    @staticmethod
+    def key_change_message(plugin_key, key_change):
+        return (
+            "Updating "
+            + plugin_key
+            + " changes its Domoticz plugin key from '"
+            + key_change["installed_key"]
+            + "' to '"
+            + key_change["incoming_key"]
+            + "'. Hardware that uses this plugin stops working after the "
+            "next Domoticz restart and must be added again."
+        )
+
+    def update(self, entry, queue_on_lock=True, approved_key_change=None):
         try:
             with self.plugin.release_transaction_manager.workflow_lock(
                 blocking=False
             ):
-                return self._update_locked(entry, queue_on_lock)
+                return self._update_locked(
+                    entry, queue_on_lock, approved_key_change
+                )
         except (OSError, RuntimeError, ValueError) as error:
             return False, str(error)
 
-    def _update_locked(self, entry, queue_on_lock=True):
+    def _update_locked(self, entry, queue_on_lock=True, approved_key_change=None):
         Domoticz.Debug("UpdatePythonPlugin called")
 
         host = self.plugin.get_host()
@@ -15863,6 +15969,22 @@ class GitInstallUpdateStrategy:
         )
         if fetch_message:
             return False, fetch_message
+
+        key_change = self.incoming_key_change(plugin_dir, branch)
+        if key_change is not None and key_change != approved_key_change:
+            message = (
+                self.key_change_message(plugin_key, key_change)
+                + " The update was not applied. Select Update in the Plugin "
+                "Store and confirm to continue."
+            )
+            Domoticz.Error(message)
+            self.plugin.sendDomoticzNotification(
+                platform.node()
+                + ": Domoticz plugin update needs confirmation for "
+                + plugin_key,
+                message,
+            )
+            return False, message
 
         diff_command = ["git", "diff", "--quiet", "HEAD...origin/" + branch]
         Domoticz.Debug("Calling: " + " ".join(diff_command) + " on folder " + plugin_dir)
@@ -18045,15 +18167,23 @@ class ReleaseManagementCoordinator:
             runtime_observation_message,
         )
 
-    def execute(self, entry, decision, queue_on_lock=True):
+    def execute(
+        self, entry, decision, queue_on_lock=True, approved_key_change=None
+    ):
         """Execute exactly the selected route without cross-channel fallback."""
         if not isinstance(decision, ReleaseManagementDecision):
             raise ValueError("decision must be a ReleaseManagementDecision.")
         if decision.route == "git_install":
             return self.git_strategy.install(entry)
         if decision.route == "git_update":
+            if approved_key_change is None:
+                return self.git_strategy.update(
+                    entry, queue_on_lock=queue_on_lock
+                )
             return self.git_strategy.update(
-                entry, queue_on_lock=queue_on_lock
+                entry,
+                queue_on_lock=queue_on_lock,
+                approved_key_change=approved_key_change,
             )
         if decision.route == "git_status":
             return self.git_strategy.check_for_update(entry)
@@ -18117,15 +18247,28 @@ class ReleaseManagementCoordinator:
         decision = self._runtime_decision(entry, "install", trigger)
         return self.execute(entry, decision)
 
-    def update(self, entry, queue_on_lock=True, trigger="manual"):
+    def update(
+        self,
+        entry,
+        queue_on_lock=True,
+        trigger="manual",
+        approved_key_change=None,
+    ):
         """Update or migrate through one selected management channel."""
         if trigger not in self.TRIGGERS:
             raise ValueError("Release management trigger must be manual or automatic.")
         decision = self._runtime_decision(entry, "update", trigger)
+        if approved_key_change is None:
+            return self.execute(
+                entry,
+                decision,
+                queue_on_lock=queue_on_lock,
+            )
         return self.execute(
             entry,
             decision,
             queue_on_lock=queue_on_lock,
+            approved_key_change=approved_key_change,
         )
 
     def check_for_update(self, entry, trigger="manual"):
@@ -22858,6 +23001,63 @@ class BasePlugin:
                 return False, "Plugin files are in use; removal queued for the next startup.", False
             return False, str(e), False
 
+    def _confirm_git_key_change(
+        self, entry, plugin_key, plugin_dir, confirmation_token
+    ):
+        """Gate a manual Git update that changes the Domoticz plugin key.
+
+        Returns (approved_key_change, response). A response means the update
+        must not run yet: it is either a confirmation challenge or an error.
+        Without a key change both values are None.
+        """
+        if (
+            not plugin_dir
+            or plugin_key == self.get_current_plugin_folder()
+            or not is_git_checkout(plugin_dir)
+        ):
+            return None, None
+        git_strategy = getattr(self.install_update_strategy, "git_strategy", None)
+        if git_strategy is None:
+            return None, None
+        # The update refuses a mismatched checkout itself; never fetch from a
+        # repository the registry does not name.
+        if self.installed_registry_mismatch(plugin_key, plugin_dir):
+            return None, None
+        host = self.get_host()
+        # Fetch so the comparison sees the commit the update would apply. A
+        # failed fetch is reported by the update itself.
+        _fetch_result, fetch_message = host.require_git_success(
+            plugin_dir,
+            ["git", "fetch", "origin"],
+            timeout=60,
+            fallback="Git fetch failed",
+            log_label="Fetch",
+        )
+        if fetch_message:
+            return None, None
+        key_change = git_strategy.incoming_key_change(plugin_dir, entry.branch)
+        if key_change is None:
+            return None, None
+        if not isinstance(confirmation_token, str):
+            confirmation_token = ""
+        try:
+            confirmation, _approved_digest = self._release_action_confirmation(
+                kind="git_key_change",
+                action="update",
+                plugin_key=plugin_key,
+                target=key_change,
+                confirmation_token=confirmation_token,
+                message=(
+                    git_strategy.key_change_message(plugin_key, key_change)
+                    + " Update anyway?"
+                ),
+            )
+        except (OSError, ReleaseConfirmationError, RuntimeError, ValueError) as error:
+            return None, {"status": "error", "message": str(error)}
+        if confirmation is not None:
+            return None, dict(confirmation)
+        return key_change, None
+
     def _release_action_confirmation(
         self,
         *,
@@ -23923,7 +24123,28 @@ class BasePlugin:
                     response["plugin_key"] = plugin_key
                     self.sendApiResponse(response)
                     return
-                update_success, update_message = self.UpdatePythonPlugin(entry.author, entry.repository, plugin_key)
+                approved_key_change, key_change_response = (
+                    self._confirm_git_key_change(
+                        entry,
+                        plugin_key,
+                        plugin_dir,
+                        payload.get("confirmation_token", ""),
+                    )
+                )
+                if key_change_response is not None:
+                    key_change_response["action"] = action
+                    key_change_response["plugin_key"] = plugin_key
+                    self.sendApiResponse(key_change_response)
+                    return
+                if approved_key_change is None:
+                    update_success, update_message = self.UpdatePythonPlugin(entry.author, entry.repository, plugin_key)
+                else:
+                    update_success, update_message = self.UpdatePythonPlugin(
+                        entry.author,
+                        entry.repository,
+                        plugin_key,
+                        approved_key_change=approved_key_change,
+                    )
                 if update_success:
                     response = {"status": "success", "action": action, "plugin_key": plugin_key}
                     if plugin_key == self.get_current_plugin_folder():
@@ -24198,8 +24419,16 @@ class BasePlugin:
         ppKey,
         queue_on_lock=True,
         trigger="manual",
+        approved_key_change=None,
     ):
         entry = self.get_registry_entry_for_operation(ppKey, ppAuthor, ppRepository)
+        if approved_key_change is not None:
+            return self.install_update_strategy.update(
+                entry,
+                queue_on_lock=queue_on_lock,
+                trigger=trigger,
+                approved_key_change=approved_key_change,
+            )
         if trigger == "manual":
             return self.install_update_strategy.update(
                 entry, queue_on_lock=queue_on_lock

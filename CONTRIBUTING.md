@@ -261,7 +261,7 @@ The theme registry format maps theme unique keys to objects with these fields:
 | `repository` | String | Yes | The name of the GitHub repository (e.g. `"domoticz-my-theme"`). Themes are cloned from `https://github.com/<author>/<repository>`. |
 | `branch` | String | Yes | The branch to clone. |
 | `description` | String | Yes | Brief description of the theme features and enhancements. |
-| `target_dir` | String | Yes | Name of the install destination subdirectory in Domoticz `www/styles/`. A plain folder name: no slashes and no leading dot. |
+| `target_dir` | String | Yes | Name of the install destination subdirectory in Domoticz `www/styles/`. A plain folder name: no slashes and no leading dot, and not the name of a built-in Domoticz theme such as `default` or `elemental`. |
 | `source_path` | String | No | Subdirectory of the repository to install (defaults to `"."`). It must contain `custom.css`. The whole directory is copied, without `.git`. |
 | `entry_files` | Array | No | List of stylesheet filenames (defaults to `["custom.css"]`). Informational: the installer does not use it to select files. |
 | `contains_javascript` | Boolean | No | Set to `true` when the theme ships JavaScript (defaults to `false`). This flag puts the **JS** badge on the theme card. |

@@ -203,9 +203,9 @@ cloned from `https://github.com/<author>/<repository>`:
 ```
 
 The folder selected by `source_path` must contain a `custom.css`. Installing
-the theme replaces `domoticz/www/styles/<target_dir>` with that folder, so do
-not use the name of a built-in theme or of a folder you manage yourself as
-`target_dir`. See the
+the theme replaces `domoticz/www/styles/<target_dir>` with that folder.
+PyPluginStore refuses a `target_dir` that names a built-in theme, and refuses
+to replace an existing folder it did not install itself. See the
 [theme field reference](../CONTRIBUTING.md#theme-registry-field-reference-themesjson)
 for all fields. Reload the store page after editing the file.
 
