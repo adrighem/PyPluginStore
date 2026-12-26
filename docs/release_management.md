@@ -9,6 +9,30 @@ explicitly selects a different source. Existing keep-Git state remains honored
 for upgrade and rollback safety, but no public action creates a new general
 Git-channel preference.
 
+## Channels at a glance
+
+Release eligibility begins with an accepted public index anchor. A later
+explicit **Refresh status** can extend that release lineage through its
+configured provider.
+
+| Channel | When it is used | Update source | Return path |
+| --- | --- | --- | --- |
+| **Release** | A public package has a fresh certified Release target. | An immutable archive from the reviewed index, or a newer upstream release certified by an explicit **Refresh status**. | **Revert** restores the most recently retained verified Release or Git backup when one exists. |
+| **Git** | No eligible Release is available, policy selects Git, or the package is PyPluginStore itself. | Commits from the configured branch. | An eligible checkout can move to Release with **Switch to Stable** after migration checks pass. |
+| **Local override** | You choose a private repository, fork, local source, or different branch. | Git from the source in `registry_local.json`. | Remove the override to return to public policy. An existing Release folder must first revert to Git or be removed and reinstalled. |
+
+**Auto Update: All** can move a clean Git checkout to Release only when the
+archive proves source continuity and the installed commit is the same or older.
+Other permitted cases can require an exact confirmation in the UI; repository
+mismatches, unsafe paths, locks, submodules, and contradictory evidence remain
+blocked. Notify-only mode reports Release as a channel choice and does not apply
+it.
+
+Once a plugin has used Release, invalid or unavailable Release metadata blocks
+the operation instead of silently falling back to a branch update. **Revert** is
+one-step recovery to the most recently retained verified state; a fresh install
+has no previous state to restore.
+
 ## Package identity
 
 The registry keeps three identities separate:
@@ -41,7 +65,7 @@ previous run. When a maintainer later publishes a stable release that matches
 the package policy, automation resolves and downloads it, certifies its archive
 and identities, and proposes the updated index in the weekly pull request.
 After review and merge, no registry identity change is needed: new installs use
-the release, and existing Git installs can choose **Use Release channel**
+the release, and existing Git installs can choose **Switch to Stable**
 instead of continuing with Git commits.
 
 Publishing a ZIP can cause a later weekly scan to propose a certified Release
@@ -58,7 +82,7 @@ stable release. The host downloads the immutable candidate, verifies its
 archive digest, safely extracts it, validates its canonical tree and plugin
 identity, and caches that certified target in memory. The UI shows the
 available version without exposing where certification happened. Pressing
-**Update** or **Use Release** downloads the same immutable artifact again and
+**Update** or **Switch to Stable** downloads the same immutable artifact again and
 repeats those checks before activation, so this path does not wait for the next
 weekly index run.
 
@@ -72,10 +96,10 @@ Index revisions and provider-live revisions belong to different authorities,
 so PyPluginStore never compares those numbers to infer an update or downgrade.
 It reconciles them by immutable release identity and predecessor lineage. A
 direct provider refresh that verifies the installed provider-live release shows
-**Release - current**, even while the reviewed index still points at its
-ancestor. Before that refresh, complete lineage is shown as **Release - index
-behind**; older metadata without durable lineage is shown as **Release -
-provider status unknown**. Neither state offers an Update action. A changed tag
+**Up to date**, even while the reviewed index still points at its
+ancestor. Before that refresh, complete lineage is shown as **Index
+behind**; older metadata without durable lineage is shown as **Provider
+status unknown**. Neither state offers an Update action. A changed tag
 or unresolved complete lineage remains a verification failure. Numeric downgrade
 confirmation is used only within one authority.
 
@@ -125,8 +149,10 @@ back to a branch update.
 
 ## Using the Release channel for an existing Git installation
 
-The channel change appears as **Use Release channel**, separate from a normal
-plugin update. Internally, PyPluginStore runs a migration preflight. It may fetch
+The channel change appears as the **Switch to Stable** button, separate from a
+normal plugin update. When it needs your confirmation, the card status reads
+"Use Release channel ... instead of Git commits; confirmation required".
+Internally, PyPluginStore runs a migration preflight. It may fetch
 object metadata only from the configured remote so it can inspect a newly
 released commit; it does not reset, clean, stash, switch, or rewrite the working
 branch during preflight.
@@ -199,12 +225,12 @@ branch-based Git updates, add a matching `registry_local.json` override through
 the **Local registry** dialog. The local entry becomes the authoritative source
 and remains Git-managed.
 
-A verified migration backup may still be restored through **Restore Git**. A
-retained Release backup instead names its target as **Restore vX**, or falls
-back to **Rollback** when no exact version can be shown. The confirmation
-dialog always describes the full restore target. Only the latest verified
+A verified migration backup or a retained Release backup can be restored with
+the revert button. It names its target as **Revert to vX**, or falls back to
+**Revert** when no exact version can be shown. The confirmation dialog always
+describes the full restore target. Only the latest verified
 previous state is retained, and a fresh Release installation has no previous
-state to restore. Restoring Git records an internal keep-Git safety hold so the
+state to restore. Reverting to Git records an internal keep-Git safety hold so the
 same Release is not immediately reapplied; it is not the general way to choose
 Git. The files on disk always win: a keep-Git choice is ignored while the plugin
 is a Release installation, and it changes to Release once a release survives
@@ -252,7 +278,7 @@ Each object in the `releases` array represents a certified stable release of a p
 | `package_id` | String | Yes | Stable package identifier. |
 | `version` | String | Yes | Semantic version string of the release. |
 | `tag` | String | Yes | Forge tag name of the release. |
-| `commit` | String | Yes | Git commit SHA-256 hash. |
+| `commit` | String | Yes | Git commit ID of the release (40 hexadecimal characters for SHA-1 repositories). |
 | `released_at` | String | Yes | ISO 8601 UTC timestamp when the release was published. |
 | `provider` | String | Yes | Forge platform adapter (`github`, `gitlab`, `codeberg`, etc.). |
 | `repository_identity` | String | Yes | Canonical, credential-free identifier of the upstream repository. |

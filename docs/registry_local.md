@@ -10,8 +10,8 @@ Open **Local registry** in the Plugin Store header. You can add a blank package,
 copy a public package into a local override, edit its repository or branch, and
 delete an override without deleting the installed plugin.
 
-`package_id` is the stable PyPluginStore identity and cannot be renamed while
-editing. Create a new package and remove the old entry if you need another ID.
+`package_id` (labelled **Plugin key** in the dialog) is the stable
+PyPluginStore identity and cannot be renamed while editing. Create a new package and remove the old entry if you need another ID.
 The `domoticz_key` is separate: it is the exact `<plugin key="...">` value that
 Domoticz uses to bind hardware configuration. PyPluginStore also uses it to find
 an installed copy in any folder whose `plugin.py` declares that key, and to
@@ -24,7 +24,7 @@ Git credentials or SSH keys available to the Domoticz OS user.
 
 If JSON is malformed, the dialog stays read-only and shows the parse error. All
 Release management is also paused so invalid local policy cannot be bypassed.
-Correct the file manually, then select **Reload entries**.
+Correct the file manually, then close and reopen the **Local registry** dialog.
 
 ## Automatic upgrade from the old format
 
@@ -180,6 +180,35 @@ Keeping the same `domoticz_key` preserves Domoticz's hardware identity even
 when the package ID or physical folder differs. Deleting a local override never
 deletes the installed folder.
 
+## Private themes
+
+Themes have a separate local file, `themes_local.json`, in the same folder as
+`registry_local.json`. There is no dialog for it; create and edit the file by
+hand. It maps a theme key to a theme record, and an entry with the same key as
+a public theme replaces it on this installation. Theme repositories are always
+cloned from `https://github.com/<author>/<repository>`:
+
+```json
+{
+  "my-theme": {
+    "display_name": "My Theme",
+    "author": "my-github-user",
+    "repository": "domoticz-my-theme",
+    "branch": "main",
+    "description": "Private theme.",
+    "target_dir": "my-theme",
+    "source_path": "."
+  }
+}
+```
+
+The folder selected by `source_path` must contain a `custom.css`. Installing
+the theme replaces `domoticz/www/styles/<target_dir>` with that folder, so do
+not use the name of a built-in theme or of a folder you manage yourself as
+`target_dir`. See the
+[theme field reference](../CONTRIBUTING.md#theme-registry-field-reference-themesjson)
+for all fields. Reload the store page after editing the file.
+
 ## Troubleshooting
 
 Validate a manually edited file before reloading it:
@@ -188,6 +217,6 @@ Validate a manually edited file before reloading it:
 python -m json.tool /path/to/domoticz/plugins/PyPluginStore/registry_local.json
 ```
 
-Then select **Reload entries** or **Refresh status**. If a private repository
+Then reopen the **Local registry** dialog or select **Refresh status**. If a private repository
 cannot be installed, verify that the Domoticz OS user can run `git ls-remote`
 against the exact configured URL and branch.
