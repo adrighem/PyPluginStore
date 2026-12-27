@@ -1897,6 +1897,7 @@ PROTECTED_THEMES = {
     "simple-gray",
 }
 THEME_MARKER_FILENAME = ".pypluginstore-theme.json"
+UPDATE_EXCLUSION_FILENAME = "exceptions.txt"
 
 
 def is_protected_theme_dir(target_dir):
@@ -15856,8 +15857,8 @@ class GitInstallUpdateStrategy:
 
         is_self_update = plugin_key == self.plugin.get_current_plugin_folder()
 
-        if entry.description in self.plugin.exception_list:
-            Domoticz.Log("Plugin:" + entry.description + " excluded by Exclusion file (exclusion.txt). Skipping!!!")
+        if self.plugin.is_update_excluded(entry):
+            self.plugin.log_update_exclusion(plugin_key)
             return True, "Excluded by exception list"
 
         if not is_self_update and not is_git_checkout(plugin_dir):
@@ -16010,9 +16011,9 @@ class GitInstallUpdateStrategy:
     def check_for_update(self, entry):
         Domoticz.Debug("CheckForUpdatePythonPlugin called")
 
-        if entry.description in self.plugin.exception_list:
+        if self.plugin.is_update_excluded(entry):
             self.plugin.update_status[entry.key] = "unknown"
-            Domoticz.Log("Plugin:" + entry.description + " excluded by Exclusion file (exclusion.txt). Skipping!!!")
+            self.plugin.log_update_exclusion(entry.key)
             return None
 
         Domoticz.Debug("Checking Plugin:" + entry.key + " for updates")
@@ -18154,6 +18155,10 @@ class ReleaseManagementCoordinator:
             )
         raise ValueError("Release management decision route is unsupported.")
 
+    def _update_excluded(self, entry):
+        is_update_excluded = getattr(self.plugin, "is_update_excluded", None)
+        return bool(callable(is_update_excluded) and is_update_excluded(entry))
+
     def _runtime_decision(self, entry, operation, trigger):
         context = self.plugin.getReleaseManagementContext(
             entry,
@@ -18195,6 +18200,11 @@ class ReleaseManagementCoordinator:
         """Update or migrate through one selected management channel."""
         if trigger not in self.TRIGGERS:
             raise ValueError("Release management trigger must be manual or automatic.")
+        if self._update_excluded(entry):
+            # Checked before any channel is chosen, so exceptions.txt holds a
+            # plugin back on Release as well as on Git.
+            self.plugin.log_update_exclusion(entry.key)
+            return True, "Excluded by exception list"
         decision = self._runtime_decision(entry, "update", trigger)
         if approved_key_change is None:
             return self.execute(
@@ -18213,6 +18223,10 @@ class ReleaseManagementCoordinator:
         """Refresh channel-aware status without mutating a release install."""
         if trigger not in self.TRIGGERS:
             raise ValueError("Release management trigger must be manual or automatic.")
+        if self._update_excluded(entry):
+            self.plugin.update_status[entry.key] = "unknown"
+            self.plugin.log_update_exclusion(entry.key)
+            return None
         decision = self._runtime_decision(entry, "status", trigger)
         if decision.route == "git_status":
             return self.execute(entry, decision)
@@ -22441,6 +22455,69 @@ class BasePlugin:
         self.apply_update_times(update_times, include_local=False)
         self.add_self_to_registry()
 
+    def load_exception_list(self):
+        """Read exceptions.txt: one plugin per line that must not be updated."""
+        exception_file = os.path.join(
+            self.get_plugin_home_folder(), UPDATE_EXCLUSION_FILENAME
+        )
+        entries = []
+        Domoticz.Debug("Checking for Exception file on:" + exception_file)
+        if os.path.isfile(exception_file):
+            with open(exception_file, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#"):
+                        entries.append(line)
+        self.exception_list = entries
+        Domoticz.Debug("self.exception_list:" + str(self.exception_list))
+        return entries
+
+    def is_update_excluded(self, entry):
+        """Return True when exceptions.txt holds this plugin back.
+
+        A line matches the package ID without regard to case. A line equal to
+        the registry description also matches, because that is how files
+        written for older versions name a plugin.
+        """
+        if entry is None or not self.exception_list:
+            return False
+        package_id = str(getattr(entry, "key", "") or "").casefold()
+        description = str(getattr(entry, "description", "") or "")
+        for line in self.exception_list:
+            if package_id and line.casefold() == package_id:
+                return True
+            if description and line == description:
+                return True
+        return False
+
+    def excluded_update_keys(self):
+        """Return the registry package IDs that exceptions.txt holds back."""
+        return sorted(
+            plugin_key
+            for plugin_key in self.plugin_data
+            if plugin_key != "Idle"
+            and self.is_update_excluded(self.get_registry_entry(plugin_key))
+        )
+
+    @staticmethod
+    def update_exclusion_message(plugin_key):
+        return (
+            str(plugin_key)
+            + " is excluded from updates by "
+            + UPDATE_EXCLUSION_FILENAME
+            + ". Remove its line from that file in the PyPluginStore folder "
+            "and select Refresh status to update it."
+        )
+
+    def log_update_exclusion(self, plugin_key):
+        Domoticz.Log(
+            "Plugin "
+            + str(plugin_key)
+            + " is excluded from updates by "
+            + UPDATE_EXCLUSION_FILENAME
+            + ". Skipping."
+        )
+
     def sendDomoticzNotification(self, subject, message):
         send_notification = getattr(Domoticz, "SendNotification", None)
         if not callable(send_notification):
@@ -22627,17 +22704,7 @@ class BasePlugin:
                                 py_file = os.path.join(root, file)
                                 self.parseFileForSecurityIssues(py_file, plugin_folder)
 
-        exceptionFile = os.path.join(self.get_plugin_home_folder(), "exceptions.txt")
-        Domoticz.Debug("Checking for Exception file on:" + exceptionFile)
-        if os.path.isfile(exceptionFile):
-            Domoticz.Log("Exception file found. Processing!!!")
-            with open(exceptionFile, encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#"):
-                        Domoticz.Log("File ReadLine result:'" + line + "'")
-                        self.exception_list.append(line)
-        Domoticz.Debug("self.exception_list:" + str(self.exception_list))
+        self.load_exception_list()
 
         if Parameters["Mode4"] == 'All':
             Domoticz.Log("Updating All Plugins!!!")
@@ -23906,6 +23973,7 @@ class BasePlugin:
                 "installed_match_details": self.installed_plugin_match_details,
                 "installation_conflicts": self.installed_plugin_install_conflicts,
                 "installed_scan_error": self.installed_plugin_scan_error,
+                "update_exclusions": self.excluded_update_keys(),
                 "update_status": cached_update_status,
                 "versions": versions,
                 "management": management,
@@ -23916,6 +23984,7 @@ class BasePlugin:
                 "self_update": self.getSelfUpdateState()
             })
         elif action == "refresh_update_status":
+            self.load_exception_list()
             self.fetch_registry()
             installed_plugins = self.getInstalledPlugins(plugins_dir)
             self.refreshRuntimeReleaseCandidates(
@@ -23948,6 +24017,7 @@ class BasePlugin:
                 "installed_match_details": self.installed_plugin_match_details,
                 "installation_conflicts": self.installed_plugin_install_conflicts,
                 "installed_scan_error": self.installed_plugin_scan_error,
+                "update_exclusions": self.excluded_update_keys(),
                 "update_status": update_status,
                 "versions": versions,
                 "management": management,
@@ -23977,6 +24047,18 @@ class BasePlugin:
             })
         elif action in ("use_release", "rollback"):
             plugin_key = str(payload.get("plugin_key") or "")
+            # Moving to Release changes the installed version, so it honours
+            # the exclusion. Reverting to the previous version stays allowed.
+            if action == "use_release" and self.is_update_excluded(
+                self.get_registry_entry(plugin_key)
+            ):
+                self.sendApiResponse({
+                    "status": "error",
+                    "action": action,
+                    "plugin_key": plugin_key,
+                    "message": self.update_exclusion_message(plugin_key),
+                })
+                return
             confirmation_token = payload.get("confirmation_token", "")
             if not isinstance(confirmation_token, str):
                 confirmation_token = ""
@@ -24004,6 +24086,14 @@ class BasePlugin:
         elif action == "update":
             plugin_key = payload.get("plugin_key")
             entry = self.get_registry_entry(plugin_key)
+            if entry is not None and self.is_update_excluded(entry):
+                self.sendApiResponse({
+                    "status": "error",
+                    "action": action,
+                    "plugin_key": plugin_key,
+                    "message": self.update_exclusion_message(plugin_key),
+                })
+                return
             if entry is not None:
                 try:
                     plugin_dir = self.resolve_installed_plugin_dir(plugin_key)

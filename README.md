@@ -11,7 +11,7 @@ PyPluginStore is a plugin store for [Domoticz](https://www.domoticz.com/) home a
 - **One store page:** Search a public catalog of community plugins, see what is installed, and install, update, or remove with one click from the Domoticz **Custom** menu.
 - **Verified releases:** Plugins that publish tagged releases are installed from a checksum-verified archive. Other plugins are installed from their Git branch.
 - **Dependencies handled for you:** The `requirements.txt` of every installed plugin is installed into a separate folder, never into the system Python. This also works on systems that block `pip install` (PEP 668).
-- **Updates your way:** Get a notification when updates exist, apply them automatically, or turn both off. A Release update keeps the previous version, so you can go back with **Revert**.
+- **Updates your way:** Get a notification when updates exist, apply them automatically, or turn both off. Hold individual plugins back when you need to. A Release update keeps the previous version, so you can go back with **Revert**.
 - **Themes:** Install, update, and remove Domoticz themes. Themes that ship JavaScript are marked with a **JS** badge, and built-in Domoticz themes cannot be removed.
 - **Private plugins and forks:** Add your own repositories or track a different branch through the **Local registry** dialog.
 - **Self-update:** PyPluginStore updates itself the same way it updates other plugins.
@@ -116,6 +116,18 @@ Use the local registry to add private plugins that are not in the public catalog
 Open **Local registry** in the Plugin Store header to add, edit, or delete entries. Local entries override public entries with the same ID, always use Git, and show a **Local** badge.
 
 *See the [`registry_local.json` how-to](docs/registry_local.md) for the file format and examples.*
+
+### Hold a plugin back from updates
+
+To keep a plugin on the version you have, list it in `exceptions.txt` in the PyPluginStore folder, one package ID per line:
+
+```bash
+cd /path/to/domoticz/plugins/PyPluginStore
+cp exceptions.orig exceptions.txt
+echo "Zigbee2Mqtt" >> exceptions.txt
+```
+
+The package ID is the plugin's folder name on a new install and the **Plugin key** in the **Local registry** dialog. Select **Refresh status** after changing the file. A listed plugin shows an **Updates held** badge; manual and automatic updates and **Switch to Stable** skip it on both channels, while **Revert** stays available. Remove the line to update the plugin again.
 
 ### Shared dependencies
 
