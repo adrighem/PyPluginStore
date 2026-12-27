@@ -509,8 +509,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -1408,6 +1408,44 @@
         "linux"
       ],
       "repository": "domoticz-bt-presence",
+      "reviewed": false,
+      "source": "detected"
+    },
+    {
+      "branch": "main",
+      "confidence": "medium",
+      "evidence_class": "linux_evidence",
+      "identity": "github.com/sargonofassyria/domoticz-byd-ev@main",
+      "last_detection": {
+        "confidence": "medium",
+        "evidence_class": "linux_evidence",
+        "platforms": [
+          "linux"
+        ],
+        "reasons": [
+          "README.md: uses sudo",
+          "README.md: uses systemd",
+          "README.md: uses shell commands",
+          "plugin.py: uses shell commands",
+          "install.sh: Linux-oriented file name",
+          "install.sh: uses sudo",
+          "install.sh: uses systemd",
+          "install.sh: uses shell commands"
+        ],
+        "requires_python": ">=3.11",
+        "scores": {
+          "both": 0,
+          "linux": 21,
+          "windows": 0
+        }
+      },
+      "owner": "SargonofAssyria",
+      "package_id": "domoticz-byd-ev",
+      "policy_action": "unchanged",
+      "registry_platforms": [
+        "linux"
+      ],
+      "repository": "domoticz-byd-ev",
       "reviewed": false,
       "source": "detected"
     },
@@ -4699,25 +4737,24 @@
       "evidence_class": "linux_evidence",
       "identity": "github.com/lemassykoi/domoticz-shelly-plugin@main",
       "last_detection": {
-        "confidence": "medium",
-        "evidence_class": "linux_evidence",
+        "confidence": "low",
+        "evidence_class": "generic_python",
         "platforms": [
-          "linux"
+          "linux",
+          "windows"
         ],
         "reasons": [
-          "README.md: uses sudo",
-          "README.md: uses systemd",
           "README.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 8,
+          "linux": 2,
           "windows": 0
         }
       },
       "owner": "lemassykoi",
       "package_id": "Domoticz-Shelly-Plugin",
-      "policy_action": "unchanged",
+      "policy_action": "kept_existing_requires_high_confidence",
       "registry_platforms": [
         "linux"
       ],
@@ -6457,6 +6494,35 @@
     },
     {
       "branch": "main",
+      "confidence": "unknown",
+      "evidence_class": "legacy",
+      "identity": "github.com/akamming/domoticz_volvorecharge_plugin@main",
+      "last_detection": {
+        "confidence": "low",
+        "evidence_class": "generic_python",
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "reasons": [
+          "generic: no Linux-only or Windows-only evidence found"
+        ],
+        "scores": {
+          "both": 0,
+          "linux": 0,
+          "windows": 0
+        }
+      },
+      "owner": "akamming",
+      "package_id": "Domoticz_VolvoRecharge_Plugin",
+      "policy_action": "kept_low_confidence_new",
+      "registry_platforms": [],
+      "repository": "Domoticz_VolvoRecharge_Plugin",
+      "reviewed": false,
+      "source": "unknown"
+    },
+    {
+      "branch": "main",
       "confidence": "medium",
       "evidence_class": "linux_evidence",
       "identity": "github.com/voyo/domoticz_wt53r_rain_tank_sensor@main",
@@ -6687,9 +6753,9 @@
     },
     {
       "branch": "main",
-      "confidence": "low",
-      "evidence_class": "generic_python",
-      "identity": "github.com/sydspost/domoticz-tile-plugin@main",
+      "confidence": "unknown",
+      "evidence_class": "manual_registry_edit",
+      "identity": "github.com/sydspost/domoticz-life360-tile-plugin@main",
       "last_detection": {
         "confidence": "low",
         "evidence_class": "generic_python",
@@ -6700,6 +6766,7 @@
         "reasons": [
           "README.md: uses chmod"
         ],
+        "requires_python": ">=3.10",
         "scores": {
           "both": 0,
           "linux": 3,
@@ -6708,14 +6775,14 @@
       },
       "owner": "sydspost",
       "package_id": "DomoticzTile",
-      "policy_action": "unchanged",
+      "policy_action": "kept_reviewed",
       "registry_platforms": [
         "linux",
         "windows"
       ],
-      "repository": "Domoticz-Tile-plugin",
-      "reviewed": false,
-      "source": "detected"
+      "repository": "Domoticz-Life360-Tile-plugin",
+      "reviewed": true,
+      "source": "reviewed"
     },
     {
       "branch": "main",
@@ -7430,11 +7497,13 @@
           "README.md: uses sudo",
           "README.md: uses systemd",
           "README.md: uses shell commands",
-          "CONTRIBUTING.md: uses shell commands"
+          "CONTRIBUTING.md: uses shell commands",
+          "design pages/issue-60-battery-support-design.md: mentions Raspberry Pi/Raspbian",
+          "design pages/issue-60-battery-support-design.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 14,
+          "linux": 19,
           "windows": 0
         }
       },
@@ -8172,8 +8241,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -9479,8 +9548,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -9962,8 +10031,8 @@
           "serial/serialwin32.py: uses Windows serial port names",
           "serial/serialposix.py: uses Unix system paths",
           "serial/serialposix.py: uses Linux device paths",
-          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/serialposix.py: imports Linux-specific module termios",
+          "serial/serialposix.py: imports Linux-specific module fcntl",
           "serial/rfc2217.py: uses Unix system paths",
           "serial/rfc2217.py: uses Linux device paths"
         ],
@@ -10210,15 +10279,13 @@
           ".claude/agents/test-writer.md: uses shell commands",
           ".claude/agents/docs-writer.md: uses shell commands",
           ".claude/agents/debugger.md: uses shell commands",
-          ".claude/hooks/session-start.sh: Linux-oriented file name",
-          ".claude/hooks/session-start.sh: uses shell commands",
           ".claude/agents/python-specialist.md: uses shell commands",
           ".claude/agents/code-reviewer.md: uses shell commands",
           ".claude/agents/sql-specialist.md: uses shell commands"
         ],
         "scores": {
           "both": 0,
-          "linux": 27,
+          "linux": 22,
           "windows": 0
         }
       },
