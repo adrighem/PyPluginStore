@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.32.9](https://github.com/adrighem/PyPluginStore/compare/v2.32.8...v2.32.9) (2026-12-27)
+
+
+### Bug Fixes
+
+* confirm key-changing Git updates and guard theme installs ([#251](https://github.com/adrighem/PyPluginStore/issues/251)) ([f7613b6](https://github.com/adrighem/PyPluginStore/commit/f7613b6dcfa52e2c989d686ea4047cf92e4bc5b3)), closes [#247](https://github.com/adrighem/PyPluginStore/issues/247) [#248](https://github.com/adrighem/PyPluginStore/issues/248)
+* make exceptions.txt update exclusions dependable ([#252](https://github.com/adrighem/PyPluginStore/issues/252)) ([2a08dd9](https://github.com/adrighem/PyPluginStore/commit/2a08dd95cf416fa997101934fc9fca8c813dc5b1)), closes [#250](https://github.com/adrighem/PyPluginStore/issues/250)
+* **registry:** follow DomoticzTile rename to Life360 plugin ([#245](https://github.com/adrighem/PyPluginStore/issues/245)) ([1c65a94](https://github.com/adrighem/PyPluginStore/commit/1c65a9452ef530cde1a19a630dfc506f44df5ed5))
+
+
+### Documentation
+
+* rewrite README for users and move depth into docs pages ([#244](https://github.com/adrighem/PyPluginStore/issues/244)) ([b22cfc7](https://github.com/adrighem/PyPluginStore/commit/b22cfc74ba725427811da8271d1beccb39e226dc))
+
 ## [2.32.8](https://github.com/adrighem/PyPluginStore/compare/v2.32.7...v2.32.8) (2026-12-21)
 
 
